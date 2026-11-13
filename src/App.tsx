@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, type ReactNode } from 'react'
-import { generateBoard, type Board, type Mode } from './game/board'
+import { type Board, type Mode } from './game/board'
+import { generatePracticeBoard } from './game/practiceBoard'
 import { Menu } from './ui/Menu'
 import { Game } from './ui/Game'
 import { LeagueResult } from './ui/LeagueResult'
@@ -51,12 +52,12 @@ export function App() {
   const [league, setLeague] = useState<LeagueView | null>(null)
 
   const start = useCallback((mode: Mode) => {
-    setPlaying({ board: generateBoard(mode, Math.random), gameId: Date.now() })
+    setPlaying({ board: generatePracticeBoard(mode, Math.random), gameId: Date.now() })
   }, [])
 
   const playAgain = useCallback(() => {
     setPlaying((prev) =>
-      prev ? { board: generateBoard(prev.board.mode, Math.random), gameId: Date.now() } : prev,
+      prev ? { board: generatePracticeBoard(prev.board.mode, Math.random), gameId: Date.now() } : prev,
     )
     setRefreshKey((k) => k + 1)
   }, [])

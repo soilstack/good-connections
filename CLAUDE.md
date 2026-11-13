@@ -86,10 +86,11 @@ exist.
 does not end on its own: the player presses "Done" when they believe they
 have every set. A premature Done costs a time penalty that doubles each
 time (the nth costs `penalty_base_ms × 2^(n-1)`, base set per league).
-The one exception: on a pool board (below) the tenth set ends the game,
-since ten is the pool's ceiling and finding it gives nothing away
-(`poolBoardFinished` in `src/game/relabel.ts`). Seed-built boards, which can
-hold up to 14, always wait for Done.
+The one exception: on a pool board (below) or a practice board the tenth
+set ends the game, since ten is their ceiling and finding it gives nothing
+away (`cappedBoardFinished` in `src/game/relabel.ts`, keyed on the board's
+`maxSets`). Seed-built league boards, which can hold up to 14, always wait
+for Done.
 
 Modes A and B end automatically, the moment the last set on the board is
 found. There is no "done" button in them, and no way to end a game with
@@ -102,14 +103,22 @@ count with no denominator.
 
 ### Generation
 
-Practice, free play and Mode A generate cheaply on demand. League Mode B
-and C boards, from 2026-10-23, come from a precomputed pool (below).
+Practice, free play and Mode A generate on demand. League Mode B and C
+boards, from 2026-10-23, come from a precomputed pool (below).
 
-- **Mode B/C, practice and legacy league days:** shuffle, take 12, keep
-  with probability min(N/6, 1) where N is the set count. A board with zero
-  sets is always rejected — a setless board is a game that can never end.
-  This is not an edge case to handle gracefully; it is a board that must
-  never be dealt.
+- **Mode B/C practice** (from 2026-11-13): N uniform on 1–10, like a pool
+  day, then deal 12 until a board has exactly N sets
+  (`generatePracticeBoard` in `src/game/practiceBoard.ts`). Practice still
+  never reads `board_pool`; it deals live. A 10-set board averages ~41,000
+  deals — about 36 ms on a desktop with the integer-only `countSetsById`
+  (the general `countSets` took ~220 ms). Every practice board is capped
+  at 10 (`maxSets`), so Mode C practice ends on its tenth set too.
+- **Mode B/C legacy league days** (before 2026-10-23): shuffle, take 12,
+  keep with probability min(N/6, 1) where N is the set count
+  (`generateModeB/C`, pinned — see below). Practice used this too until
+  2026-11-13. A board with zero sets is always rejected — a setless board
+  is a game that can never end. This is not an edge case to handle
+  gracefully; it is a board that must never be dealt.
 - **Mode A:** rejection sampling. Shuffle, take 12, count sets, retry
   until the count is exactly 6. A random 12-card board averages 220/79 ≈
   2.78 sets, so 6 is above the mean but well within reach — expect on the
@@ -135,8 +144,9 @@ never sent to the client.
 The pool is plain rejection samples (shuffle, take 12, keep if exactly N
 sets), made offline by `scripts/gen-board-pool.ts` on a crypto RNG and
 committed as `supabase/board-pool/pool-NN.sql`. 10 is the cap because
-exact-count sampling needs ~33,000 deals per 10-set board: fine offline,
-far too slow on a phone. (The proven maximum on 12 cards is 14.)
+exact-count sampling gets steep past it: ~33,000–41,000 deals per 10-set
+board (tens of milliseconds — practice does it live), but hundreds of
+thousands for 11. (The proven maximum on 12 cards is 14.)
 
 The client relabels each pool board deterministically from the day's
 seed (`boardFromPool` in `src/game/relabel.ts`): a random affine bijection
@@ -212,9 +222,11 @@ are different games. Within a single game slot every player gets the same
 board so head-to-head comparison is valid, but season-long aggregates in
 Modes B and C are noisier than Mode A. Do not mix modes in one leaderboard.
 
-Since the pool, N is flat on 1–10, so a 1-set board and a 10-set board
-differ by roughly 10× in solve time. A raw season average of solve times
-in B/C now mostly measures which days a player happened to play. Per-board
+Since the pool (league days from 2026-10-23, practice from 2026-11-13), N
+is flat on 1–10, so a 1-set board and a 10-set board differ by roughly 10×
+in solve time. A raw season average of solve times in B/C now mostly
+measures which days a player happened to play, and the practice menu's
+B/C averages mix games from before and after practice switched. Per-board
 or per-N normalisation is the fix, and it matters more than it did. It is
 not built yet.
 

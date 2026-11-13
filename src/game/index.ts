@@ -45,6 +45,8 @@ export {
 
 export { type AffineMap, randomAffineMap, applyAffine, boardFromPool } from './relabel'
 
+export { drawPracticeSetCount, generateExactUnknown, generatePracticeBoard } from './practiceBoard'
+
 export {
   type GameContext,
   type CardIndex,

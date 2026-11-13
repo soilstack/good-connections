@@ -217,7 +217,7 @@ export function Menu({
         <ModeCard
           mode="B"
           title="Mode B · Unknown"
-          blurb="An ordinary deal. You are not told how many sets exist."
+          blurb="Anywhere from 1 to 10 sets. You are not told how many."
           played={aggB.gamesCompleted}
           meanMs={aggB.meanTotalTimeMs}
           completion={completionRate(records, 'practice', 'B')}
