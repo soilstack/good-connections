@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Board } from '../game/board'
 import { brokenAttributes, isSet, type BrokenAttribute, type Triple } from '../game/set'
-import { poolBoardFinished } from '../game/relabel'
+import { cappedBoardFinished } from '../game/relabel'
 import {
   GameRecorder,
   deriveStats,
@@ -173,9 +173,10 @@ export function useSetGame({
       setFound(next)
       flash({ kind: 'valid', cards: sorted })
       // Modes A/B end the instant the last set is found. Mode C waits for the
-      // player to declare "done" — except on a pool board's tenth set, which
-      // can only mean the board is finished (see poolBoardFinished).
-      if (board.mode !== 'C' ? next.size === board.sets.length : poolBoardFinished(board, next.size)) {
+      // player to declare "done" — except on the tenth set of a pool or
+      // practice board, which can only mean it is finished (see
+      // cappedBoardFinished).
+      if (board.mode !== 'C' ? next.size === board.sets.length : cappedBoardFinished(board, next.size)) {
         finish('completed')
       }
     },

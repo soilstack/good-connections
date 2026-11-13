@@ -52,6 +52,13 @@ export interface Board {
    * a league board drawn from the precomputed pool (see relabel.ts).
    */
   readonly attempts: number
+  /**
+   * The most sets this board can hold by construction, when its generator caps
+   * it: 10 on a pool board (relabel.ts) and on a practice B/C board
+   * (practiceBoard.ts). Absent on a seed-built board, which can hold up to 14.
+   * In Mode C, finding this many ends the game (see cappedBoardFinished).
+   */
+  readonly maxSets?: number
 }
 
 /**

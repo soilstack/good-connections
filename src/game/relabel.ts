@@ -28,17 +28,17 @@ import { shuffle, mulberry32, BOARD_SIZE, type Board, type RNG } from './board'
 export const MAX_POOL_SETS = 10
 
 /**
- * Mode C's one automatic finish: on a pool board, a tenth set means the board
- * is done, because ten is the most a pool board holds. Ending the game there
- * tells the player nothing — any player who knew the ceiling could have worked
- * it out — whereas ending a 4-set board on its fourth set would give the game
- * away.
+ * Mode C's one automatic finish: on a capped board — a pool board, or a
+ * practice B/C board (practiceBoard.ts) — a tenth set means the board is done,
+ * because ten is the most such a board holds. Ending the game there tells the
+ * player nothing — any player who knew the ceiling could have worked it out —
+ * whereas ending a 4-set board on its fourth set would give the game away.
  *
- * Pool boards only (attempts === 0): a seed-built board can hold up to 14, so
+ * Capped boards only (`maxSets` set): a seed-built board can hold up to 14, so
  * stopping one at ten could end a game with sets still on it.
  */
-export function poolBoardFinished(board: Board, foundCount: number): boolean {
-  return board.attempts === 0 && foundCount >= MAX_POOL_SETS
+export function cappedBoardFinished(board: Board, foundCount: number): boolean {
+  return board.maxSets !== undefined && foundCount >= board.maxSets
 }
 
 /** A 4×4 matrix over GF(3), rows then columns, in count/colour/shape/fill order. */
@@ -119,7 +119,8 @@ export function applyAffine(card: Card, map: AffineMap): Card {
  * order and never another: draw the affine map, apply it to every card, then
  * shuffle the 12 into display order. The set count is the pool row's N.
  *
- * `attempts: 0` marks the board as drawn from the pool rather than dealt.
+ * `attempts: 0` marks the board as drawn from the pool rather than dealt, and
+ * `maxSets` records the pool's ceiling of ten for Mode C's tenth-set finish.
  *
  * Throws on a malformed row instead of guessing — a wrong board recorded
  * against a league day is worse than no board.
@@ -139,5 +140,5 @@ export function boardFromPool(mode: 'B' | 'C', cardIds: readonly number[], seed:
     cardIds.map((id) => applyAffine(cardFromId(id), map)),
     rng,
   )
-  return { mode, cards, sets: enumerateSets(cards), attempts: 0 }
+  return { mode, cards, sets: enumerateSets(cards), attempts: 0, maxSets: MAX_POOL_SETS }
 }

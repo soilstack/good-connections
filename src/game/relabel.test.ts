@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { cardId, cardFromId, fullDeck } from './cards'
 import { countSets, enumerateSets, enumerateSetsBrute } from './set'
 import { mulberry32, shuffle, BOARD_SIZE } from './board'
-import { randomAffineMap, applyAffine, boardFromPool, isInvertibleMod3, poolBoardFinished, MAX_POOL_SETS } from './relabel'
+import { randomAffineMap, applyAffine, boardFromPool, isInvertibleMod3, cappedBoardFinished, MAX_POOL_SETS } from './relabel'
 import type { Board } from './board'
 
 /** A random 12-card deal, for property tests only. */
@@ -139,6 +139,7 @@ describe('boardFromPool', () => {
       expect(board.sets).toEqual(enumerateSetsBrute(board.cards))
       expect(board.mode).toBe('C')
       expect(board.attempts).toBe(0)
+      expect(board.maxSets).toBe(MAX_POOL_SETS)
     }
   })
 
@@ -162,26 +163,35 @@ describe('boardFromPool', () => {
   })
 })
 
-describe('poolBoardFinished', () => {
-  /** A board stub: only `attempts` (0 = from the pool) and the set count matter. */
-  const board = (attempts: number, sets: number) =>
-    ({ mode: 'C', cards: [], sets: Array.from({ length: sets }, () => [0, 1, 2] as const), attempts }) as Board
+describe('cappedBoardFinished', () => {
+  /**
+   * A board stub: only the cap and the set count matter. Pool boards and
+   * practice B/C boards carry maxSets 10; seed-built league boards carry none.
+   */
+  const board = (maxSets: number | undefined, sets: number) =>
+    ({
+      mode: 'C',
+      cards: [],
+      sets: Array.from({ length: sets }, () => [0, 1, 2] as const),
+      attempts: maxSets === undefined ? 37 : 0,
+      ...(maxSets === undefined ? {} : { maxSets }),
+    }) as Board
 
-  it('is true once a pool board has given up its tenth set', () => {
+  it('is true once a capped board has given up its tenth set', () => {
     expect(MAX_POOL_SETS).toBe(10)
-    expect(poolBoardFinished(board(0, 10), 10)).toBe(true)
+    expect(cappedBoardFinished(board(10, 10), 10)).toBe(true)
   })
 
   it('is false before the tenth', () => {
-    expect(poolBoardFinished(board(0, 10), 9)).toBe(false)
+    expect(cappedBoardFinished(board(10, 10), 9)).toBe(false)
   })
 
-  it('never fires on a smaller pool board — finding them all there must stay a secret', () => {
-    expect(poolBoardFinished(board(0, 4), 4)).toBe(false)
+  it('never fires on a smaller capped board — finding them all there must stay a secret', () => {
+    expect(cappedBoardFinished(board(10, 4), 4)).toBe(false)
   })
 
   it('never fires on a seed-built board, which can hold more than ten', () => {
-    expect(poolBoardFinished(board(37, 12), 10)).toBe(false)
-    expect(poolBoardFinished(board(37, 10), 10)).toBe(false)
+    expect(cappedBoardFinished(board(undefined, 12), 10)).toBe(false)
+    expect(cappedBoardFinished(board(undefined, 10), 10)).toBe(false)
   })
 })
