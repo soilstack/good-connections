@@ -34,11 +34,13 @@ interface GameProps {
   session: GameSession
   /** Leave the game (back to menu / league list). */
   onExit: () => void
+  /** League only: leave for a practice board of this mode. */
+  onPractice?: (mode: Board['mode']) => void
   /** Practice only: start another puzzle. */
   onPlayAgain?: () => void
 }
 
-export function Game({ board, session, onExit, onPlayAgain }: GameProps) {
+export function Game({ board, session, onExit, onPlayAgain, onPractice }: GameProps) {
   const game = useSetGame({
     board,
     player: session.kind === 'league' ? session.userId : 'local',
@@ -104,6 +106,7 @@ export function Game({ board, session, onExit, onPlayAgain }: GameProps) {
           stats={game.stats}
           endReason={game.endReason}
           onExit={onExit}
+          onPractice={onPractice}
         />
       )
     }

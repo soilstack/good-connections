@@ -16,7 +16,7 @@ import { viewableDates } from '../lib/leagueDates'
 import { isSlotClosed, zonedDateISO } from '../lib/time'
 import { formatClock, formatTime, tieBreakDigits } from './format'
 import { SolveTimelineView } from './SolveTimelineView'
-import { LeagueStatsView } from './LeagueStatsView'
+import { LeagueNotables, LeagueStatsView } from './LeagueStatsView'
 import { SameBoardCompare } from './SameBoardCompare'
 import { canRevealSets, MatchSummary } from './MatchSummary'
 import { NextPuzzle } from './NextPuzzle'
@@ -44,6 +44,8 @@ interface LeagueResultProps {
   stats?: GameStats | null
   endReason?: 'completed' | 'abandoned' | null
   onExit: () => void
+  /** Leave for a practice board of the given mode. Without it, no Practice link. */
+  onPractice?: ((mode: Mode) => void) | undefined
 }
 
 export function LeagueResult({
@@ -57,6 +59,7 @@ export function LeagueResult({
   stats,
   endReason,
   onExit,
+  onPractice,
 }: LeagueResultProps) {
   const [rows, setRows] = useState<LeaderboardRow[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -263,6 +266,8 @@ export function LeagueResult({
 
   return (
     <div className="summary">
+      <PageLinks mode={mode} onExit={onExit} onPractice={onPractice} />
+
       <header className="summary-head">
         <h1>
           {showOwnStats
@@ -280,152 +285,172 @@ export function LeagueResult({
         {isToday && <NextPuzzle timezone={timezone} />}
       </header>
 
-      {viewable.length > 1 && (
-        <nav className="day-nav" aria-label="Choose a day">
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => older && setDate(older)}
-            disabled={older === null}
-            aria-label="Older day"
-          >
-            ←
-          </button>
-          <select
-            className="day-select"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            aria-label="Day"
-          >
-            {viewable.map((d) => (
-              <option key={d} value={d}>
-                {d === puzzleDate ? `${d} (today)` : d}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => newer && setDate(newer)}
-            disabled={newer === null}
-            aria-label="Newer day"
-          >
-            →
-          </button>
-        </nav>
-      )}
+      <section className="page-section" aria-labelledby="sec-game">
+        <h2 id="sec-game" className="page-section-title">
+          {isToday ? 'Today’s Game' : 'The Game'}
+        </h2>
 
-      {held && <RecordBanner held={held} />}
-      {myPbs.length > 0 && <PersonalBestBanner pbs={myPbs} />}
+        {viewable.length > 1 && (
+          <nav className="day-nav" aria-label="Choose a day">
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => older && setDate(older)}
+              disabled={older === null}
+              aria-label="Older day"
+            >
+              ←
+            </button>
+            <select
+              className="day-select"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              aria-label="Day"
+            >
+              {viewable.map((d) => (
+                <option key={d} value={d}>
+                  {d === puzzleDate ? `${d} (today)` : d}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => newer && setDate(newer)}
+              disabled={newer === null}
+              aria-label="Newer day"
+            >
+              →
+            </button>
+          </nav>
+        )}
 
-      {showOwnStats && (
-        <div className="stats-grid">
-          <Stat
-            // A given-up game has a real elapsed time and always did —
-            // deriveStats reads it off game_end whatever the reason. Printing
-            // "—" threw away a number the log already had.
-            label={stats.completed ? 'Your time' : 'Gave up at'}
-            value={stats.totalTimeMs === null ? '—' : formatTime(stats.totalTimeMs, true)}
-          />
-          <Stat label="Sets found" value={`${stats.setsFound}`} />
-          <Stat label="Mistakes" value={`${stats.errorCount}`} />
-          {stats.penaltyMs > 0 && (
-            <Stat label="Penalties" value={`+${formatTime(stats.penaltyMs)}`} />
+        {held && <RecordBanner held={held} />}
+        {myPbs.length > 0 && <PersonalBestBanner pbs={myPbs} />}
+
+        {showOwnStats && (
+          <div className="stats-grid">
+            <Stat
+              // A given-up game has a real elapsed time and always did —
+              // deriveStats reads it off game_end whatever the reason. Printing
+              // "—" threw away a number the log already had.
+              label={stats.completed ? 'Your time' : 'Gave up at'}
+              value={stats.totalTimeMs === null ? '—' : formatTime(stats.totalTimeMs, true)}
+            />
+            <Stat label="Sets found" value={`${stats.setsFound}`} />
+            <Stat label="Mistakes" value={`${stats.errorCount}`} />
+            {stats.penaltyMs > 0 && (
+              <Stat label="Penalties" value={`+${formatTime(stats.penaltyMs)}`} />
+            )}
+          </div>
+        )}
+
+        <section className="leaderboard">
+          <h2 className="section-label">{isToday ? 'Today’s times' : 'Times'}</h2>
+          {error && <p className="auth-error">{error}</p>}
+          {!rows && !error && <p className="muted">Loading…</p>}
+          {rows && rows.length === 0 && <p className="muted">No entries yet.</p>}
+          {rows && rows.length > 0 && (
+            <>
+            <ol className="leader-list">
+              {rows.map((r, i) => (
+                <li key={r.userId} className={`leader-item${r.userId === userId ? ' is-you' : ''}`}>
+                  <button
+                    type="button"
+                    className="leader-row"
+                    aria-expanded={expanded === r.userId}
+                    onClick={() => setExpanded(expanded === r.userId ? null : r.userId)}
+                  >
+                    <span className="leader-rank">{i + 1}</span>
+                    <span className="leader-name">
+                      {r.displayName}
+                      {r.userId === userId ? ' (you)' : ''}
+                    </span>
+                    <span className="leader-result">
+                      {r.stats.completed
+                        ? formatClock(r.stats.totalTimeMs ?? 0, leaderDigits[i] ?? 0)
+                        : `${r.stats.setsFound} found`}
+                      {/* When they gave up matters: "5 found" alone reads the
+                          same whether they quit at 40s or fought for six
+                          minutes. Kept out of the ranked time above so it can
+                          never be mistaken for a solve. */}
+                      {!r.stats.completed && r.stats.totalTimeMs !== null && (
+                        <span className="leader-sub">
+                          gave up at {formatTime(r.stats.totalTimeMs)}
+                        </span>
+                      )}
+                      {/* Penalties are already inside that time; naming them
+                          separately shows how much of it was self-inflicted. */}
+                      {dayPbs.some((p) => p.userId === r.userId) && (
+                        <span className="leader-pb">
+                          {dayPbs
+                            .filter((p) => p.userId === r.userId)
+                            .map((p) => (p.kind === 'solve' ? 'PB' : 'PB to 5'))
+                            .join(' · ')}
+                        </span>
+                      )}
+                      {r.stats.penaltyMs > 0 && (
+                        <span className="leader-penalty">
+                          incl. +{formatTime(r.stats.penaltyMs)}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                  {expanded === r.userId && <SolveTimelineView events={r.events} />}
+                </li>
+              ))}
+            </ol>
+            <p className="muted timeline-hint">Tap a player to see their solve timeline.</p>
+            </>
           )}
-        </div>
-      )}
+        </section>
 
-      <section className="leaderboard">
-        <h2 className="section-label">{isToday ? 'Today’s leaderboard' : 'Leaderboard'}</h2>
-        {error && <p className="auth-error">{error}</p>}
-        {!rows && !error && <p className="muted">Loading…</p>}
-        {rows && rows.length === 0 && <p className="muted">No entries yet.</p>}
+        {/* Pace first, then the match: the lines show how the day went before
+            the recap explains it. */}
+        {rows && (
+          <SameBoardCompare
+            rows={rows}
+            currentUserId={userId}
+            roster={roster}
+            historic={!isToday}
+          />
+        )}
+
         {rows && rows.length > 0 && (
-          <>
-          <ol className="leader-list">
-            {rows.map((r, i) => (
-              <li key={r.userId} className={`leader-item${r.userId === userId ? ' is-you' : ''}`}>
-                <button
-                  type="button"
-                  className="leader-row"
-                  aria-expanded={expanded === r.userId}
-                  onClick={() => setExpanded(expanded === r.userId ? null : r.userId)}
-                >
-                  <span className="leader-rank">{i + 1}</span>
-                  <span className="leader-name">
-                    {r.displayName}
-                    {r.userId === userId ? ' (you)' : ''}
-                  </span>
-                  <span className="leader-result">
-                    {r.stats.completed
-                      ? formatClock(r.stats.totalTimeMs ?? 0, leaderDigits[i] ?? 0)
-                      : `${r.stats.setsFound} found`}
-                    {/* When they gave up matters: "5 found" alone reads the
-                        same whether they quit at 40s or fought for six
-                        minutes. Kept out of the ranked time above so it can
-                        never be mistaken for a solve. */}
-                    {!r.stats.completed && r.stats.totalTimeMs !== null && (
-                      <span className="leader-sub">
-                        gave up at {formatTime(r.stats.totalTimeMs)}
-                      </span>
-                    )}
-                    {/* Penalties are already inside that time; naming them
-                        separately shows how much of it was self-inflicted. */}
-                    {dayPbs.some((p) => p.userId === r.userId) && (
-                      <span className="leader-pb">
-                        {dayPbs
-                          .filter((p) => p.userId === r.userId)
-                          .map((p) => (p.kind === 'solve' ? 'PB' : 'PB to 5'))
-                          .join(' · ')}
-                      </span>
-                    )}
-                    {r.stats.penaltyMs > 0 && (
-                      <span className="leader-penalty">
-                        incl. +{formatTime(r.stats.penaltyMs)}
-                      </span>
-                    )}
-                  </span>
-                </button>
-                {expanded === r.userId && <SolveTimelineView events={r.events} />}
-              </li>
-            ))}
-          </ol>
-          <p className="muted timeline-hint">Tap a player to see their solve timeline.</p>
-          </>
+          <MatchSummary
+            rows={rows}
+            currentUserId={userId}
+            mode={mode}
+            puzzleDate={date}
+            board={board}
+            reveal={reveal}
+            historic={!isToday}
+          />
         )}
       </section>
 
-      {rows && rows.length > 0 && (
-        <MatchSummary
-          rows={rows}
-          currentUserId={userId}
+      <section className="page-section" aria-labelledby="sec-notoriety">
+        <h2 id="sec-notoriety" className="page-section-title">
+          Notoriety
+        </h2>
+        <LeagueNotables stats={leagueStats} error={statsError} />
+      </section>
+
+      <section className="page-section" id="analysis" aria-labelledby="sec-analysis">
+        <h2 id="sec-analysis" className="page-section-title">
+          Analysis
+        </h2>
+        <LeagueStatsView
+          stats={leagueStats}
+          error={statsError}
           mode={mode}
-          puzzleDate={date}
-          board={board}
-          reveal={reveal}
-          historic={!isToday}
-        />
-      )}
-
-      {rows && (
-        <SameBoardCompare
-          rows={rows}
           currentUserId={userId}
+          onSelectMember={setViewing}
           roster={roster}
-          historic={!isToday}
+          onOpenBattles={() => setBattlesOpen(true)}
+          onSelectSetCount={setSetCountOpen}
         />
-      )}
-
-      <LeagueStatsView
-        stats={leagueStats}
-        error={statsError}
-        mode={mode}
-        currentUserId={userId}
-        onSelectMember={setViewing}
-        roster={roster}
-        onOpenBattles={() => setBattlesOpen(true)}
-        onSelectSetCount={setSetCountOpen}
-      />
+      </section>
 
       <div className="summary-actions">
         <button type="button" className="btn btn-primary" onClick={onExit}>
@@ -433,6 +458,41 @@ export function LeagueResult({
         </button>
       </div>
     </div>
+  )
+}
+
+/**
+ * The row of links at the top of a league page: back to the menu, straight
+ * into a practice board of this league's mode, and down to Analysis (a long
+ * scroll on a phone otherwise).
+ */
+export function PageLinks({
+  mode,
+  onExit,
+  onPractice,
+}: {
+  mode: Mode
+  onExit: () => void
+  onPractice?: ((mode: Mode) => void) | undefined
+}) {
+  return (
+    <nav className="page-links" aria-label="Page links">
+      <button type="button" className="btn btn-ghost btn-sm" onClick={onExit}>
+        ← Menu
+      </button>
+      {onPractice && (
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => onPractice(mode)}>
+          Practice Mode {mode}
+        </button>
+      )}
+      <button
+        type="button"
+        className="btn btn-ghost btn-sm"
+        onClick={() => document.getElementById('analysis')?.scrollIntoView({ behavior: 'smooth' })}
+      >
+        Analysis ↓
+      </button>
+    </nav>
   )
 }
 

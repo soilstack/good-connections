@@ -48,7 +48,17 @@ export function LeagueStatsView({
 
   return (
     <section className="league-stats">
-      <h2 className="section-label">{mode === 'A' ? 'Fastest solves' : 'Fastest by set count'}</h2>
+      {/* First in Analysis: the season at a glance before the detail. */}
+      {mode === 'A' && stats.medianSeries.length > 0 && (
+        <>
+          <h2 className="section-label">Median over the season</h2>
+          <MedianChart series={stats.medianSeries} currentUserId={currentUserId} roster={roster ?? null} />
+        </>
+      )}
+
+      <h2 className={`section-label${mode === 'A' && stats.medianSeries.length > 0 ? ' section-label-gap' : ''}`}>
+        {mode === 'A' ? 'Fastest solves' : 'Fastest by set count'}
+      </h2>
       {mode === 'A' ? (
         stats.topSolves.length === 0 ? (
           <p className="muted">No completed solves yet.</p>
@@ -165,19 +175,12 @@ export function LeagueStatsView({
             very worst). ± is the
             standard deviation: lower means more consistent.
           </p>
-
-          {stats.medianSeries.length > 0 && (
-            <>
-              <h2 className="section-label section-label-gap">Median over the season</h2>
-              <MedianChart series={stats.medianSeries} currentUserId={currentUserId} roster={roster ?? null} />
-            </>
-          )}
         </>
       )}
 
       {stats.results.length > 0 && (
         <>
-          <h2 className="section-label section-label-gap">Results</h2>
+          <h2 className="section-label section-label-gap">Details</h2>
           <ResultsTable rows={stats.results} mode={mode} currentUserId={currentUserId} />
           <p className="muted timeline-hint">
             1st is the fastest finished solve of the day — it counts even on a day nobody else
@@ -215,31 +218,34 @@ export function LeagueStatsView({
         ))}
       </ol>
       <p className="muted timeline-hint">Tap a member to see how they’re going.</p>
-
-      {stats.notables.length > 0 && (
-        <>
-          <h2 className="section-label section-label-gap">Notable</h2>
-          <ol className="member-list">
-            {stats.notables.map((n, i) => (
-              <li key={i} className="member-row">
-                <span className="member-name">{n.label}</span>
-                <span className="member-detail">
-                  {n.displayName} ·{' '}
-                  {n.unit === 'time'
-                    ? formatTime(n.value)
-                    : n.unit === 'percent'
-                      ? `${Math.round(n.value * 100)}%`
-                      : n.value}{' '}
-                  ·{' '}
-                  {/* A per-game award names its day; one earned across a whole
-                      history says how many games it averages over instead. */}
-                  {n.puzzleDate ?? `${n.games ?? 0} game${n.games === 1 ? '' : 's'}`}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </>
-      )}
     </section>
+  )
+}
+
+/** The league's all-time notables — the page's Notoriety section. */
+export function LeagueNotables({ stats, error }: { stats: LeagueStats | null; error?: string | null }) {
+  if (error) return <p className="auth-error">{error}</p>
+  if (!stats) return <p className="muted">Loading records…</p>
+  if (stats.notables.length === 0) return <p className="muted">Nothing notable yet.</p>
+  return (
+    <ol className="member-list">
+      {stats.notables.map((n, i) => (
+        <li key={i} className="member-row">
+          <span className="member-name">{n.label}</span>
+          <span className="member-detail">
+            {n.displayName} ·{' '}
+            {n.unit === 'time'
+              ? formatTime(n.value)
+              : n.unit === 'percent'
+                ? `${Math.round(n.value * 100)}%`
+                : n.value}{' '}
+            ·{' '}
+            {/* A per-game award names its day; one earned across a whole
+                history says how many games it averages over instead. */}
+            {n.puzzleDate ?? `${n.games ?? 0} game${n.games === 1 ? '' : 's'}`}
+          </span>
+        </li>
+      ))}
+    </ol>
   )
 }

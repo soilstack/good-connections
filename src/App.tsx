@@ -119,6 +119,16 @@ export function App() {
     setRefreshKey((k) => k + 1)
   }, [])
 
+  // From a league page straight to a fresh practice board of the league's mode.
+  // A practice board is generated here like any other, never from a league slot.
+  const leagueToPractice = useCallback(
+    (mode: Mode) => {
+      setLeague(null)
+      start(mode)
+    },
+    [start],
+  )
+
   const wrap = (node: ReactNode) => <CardThemeProvider theme={cardTheme}>{node}</CardThemeProvider>
 
   if (auth.state.status === 'needsProfile') {
@@ -172,6 +182,7 @@ export function App() {
           userId={league.userId}
           playedToday={league.playedToday}
           onExit={exitLeague}
+          onPractice={leagueToPractice}
         />,
       )
     }
@@ -188,6 +199,7 @@ export function App() {
           penaltyBaseMs: league.league.penalty_base_ms,
         }}
         onExit={exitLeague}
+        onPractice={leagueToPractice}
       />,
     )
   }

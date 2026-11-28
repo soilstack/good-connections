@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { LeagueStatsView } from './LeagueStatsView'
+import { LeagueNotables, LeagueStatsView } from './LeagueStatsView'
 import { BattleHistory } from './BattleHistory'
 import { SetCountRecords } from './SetCountRecords'
-import { PersonalBestBanner, RecordBanner } from './LeagueResult'
+import { LeagueResult, PersonalBestBanner, RecordBanner } from './LeagueResult'
 import type { LeagueStats, SoloRecord } from '../lib/leagues'
 
 const text = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
@@ -178,7 +178,7 @@ describe('PersonalBestBanner', () => {
   })
 })
 
-describe('LeagueStatsView — Results', () => {
+describe('LeagueStatsView — Details (formerly Results)', () => {
   const results = [
     { userId: 'MDS', displayName: 'MDS', games: 12, firstPlaces: 5, perfects: 2, bestFirstFiveMs: 41_300 },
     { userId: 'TM', displayName: 'TM', games: 10, firstPlaces: 4, perfects: 0, bestFirstFiveMs: null },
@@ -188,7 +188,7 @@ describe('LeagueStatsView — Results', () => {
     const html = renderToStaticMarkup(
       <LeagueStatsView stats={{ ...base, mode: 'A', results }} mode="A" currentUserId="MDS" onSelectMember={noop} />,
     )
-    const table = html.slice(html.indexOf('Results'))
+    const table = html.slice(html.indexOf('Details'))
     expect(text(table)).toContain('Player Games 1st Perfect 5 sets')
     expect(text(table)).toContain('MDS (you) 12 5(42%) 2 0:41.3')
     expect(text(table)).toContain('TM 10 4(40%) 0 —')
@@ -198,7 +198,7 @@ describe('LeagueStatsView — Results', () => {
     const html = renderToStaticMarkup(
       <LeagueStatsView stats={{ ...base, results }} mode="C" currentUserId="MDS" onSelectMember={noop} />,
     )
-    const table = html.slice(html.indexOf('Results'))
+    const table = html.slice(html.indexOf('Details'))
     expect(text(table)).toContain('Player Games 1st Perfect MDS')
     expect(text(table)).not.toContain('5 sets')
     expect(text(table)).toContain('MDS (you) 12 5(42%) 2')
@@ -262,5 +262,84 @@ describe('BattleHistory', () => {
 
   it('opens the most-shared pair’s full table underneath', () => {
     expect(text(render())).toContain('MDS (you) vs RW · 4 days Player Games 1st Perfect RW 4 3(75%) 0 MDS (you) 4 1(25%) 0')
+  })
+})
+
+describe('Analysis and Notoriety split', () => {
+  const notables = [
+    { label: 'Most robotic', displayName: 'MDS', value: 0.9, unit: 'percent' as const, puzzleDate: null, games: 4 },
+  ]
+  const medianSeries = [
+    { userId: 'MDS', displayName: 'MDS', points: [{ date: '2026-10-01', medianMs: 60_000, games: 1 }] },
+  ]
+
+  it('leads Mode A analysis with the median chart, then fastest solves, solve times, details, members', () => {
+    const results = [
+      { userId: 'MDS', displayName: 'MDS', games: 1, firstPlaces: 1, perfects: 0, bestFirstFiveMs: null },
+    ]
+    const html = text(
+      renderToStaticMarkup(
+        <LeagueStatsView
+          stats={{ ...base, mode: 'A', medianSeries, results, notables }}
+          mode="A"
+          currentUserId="MDS"
+          onSelectMember={noop}
+        />,
+      ),
+    )
+    const order = ['Median over the season', 'Fastest solves', 'Solve times', 'Details', 'Members'].map(
+      (h) => html.indexOf(h),
+    )
+    expect(order.every((i) => i >= 0)).toBe(true)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+  })
+
+  it('keeps the notables out of Analysis', () => {
+    const html = renderToStaticMarkup(
+      <LeagueStatsView stats={{ ...base, notables }} mode="C" currentUserId="MDS" onSelectMember={noop} />,
+    )
+    expect(html).not.toContain('Most robotic')
+  })
+
+  it('lists them under Notoriety instead', () => {
+    const html = text(renderToStaticMarkup(<LeagueNotables stats={{ ...base, notables }} />))
+    expect(html).toContain('Most robotic MDS · 90% · 4 games')
+    expect(text(renderToStaticMarkup(<LeagueNotables stats={base} />))).toContain('Nothing notable yet.')
+  })
+})
+
+describe('LeagueResult page layout', () => {
+  const page = (onPractice?: () => void) =>
+    text(
+      renderToStaticMarkup(
+        <LeagueResult
+          leagueId="L"
+          leagueName="OG Set"
+          puzzleDate="2026-11-28"
+          timezone="Asia/Singapore"
+          mode="A"
+          userId="me"
+          onExit={noop}
+          onPractice={onPractice}
+        />,
+      ),
+    )
+
+  it('runs Today’s Game, then Notoriety, then Analysis', () => {
+    const html = page(noop)
+    const order = ['Today’s Game', 'Today’s times', 'Notoriety', 'Analysis'].map((h) =>
+      html.indexOf(h, html.indexOf('OG Set')),
+    )
+    expect(order.every((i) => i >= 0)).toBe(true)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+    expect(html).not.toContain('leaderboard')
+  })
+
+  it('opens with links to the menu, practice in the league’s mode, and Analysis', () => {
+    const html = page(noop)
+    expect(html.indexOf('← Menu')).toBeLessThan(html.indexOf('OG Set'))
+    expect(html).toContain('Practice Mode A')
+    expect(html).toContain('Analysis ↓')
+    expect(page()).not.toContain('Practice Mode')
   })
 })

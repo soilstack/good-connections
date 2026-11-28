@@ -1428,11 +1428,12 @@ body {
   border-color: var(--accent);
 }
 
-/* ---- menu sections: Your Leagues / Practice Boards / Settings ---- */
-.menu-section {
+/* ---- big page sections (menu: Your Leagues / Practice Boards / Settings;
+   league page: Today’s Game / Notoriety / Analysis) ---- */
+.page-section {
   margin-top: 32px;
 }
-.menu-section-title {
+.page-section-title {
   margin: 0 0 12px;
   padding-bottom: 6px;
   font-size: 22px;
@@ -1460,4 +1461,11 @@ body {
   font-size: 16px;
   color: var(--accent);
   font-variant-numeric: tabular-nums;
+}
+.page-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  margin-bottom: 12px;
 }

@@ -212,16 +212,16 @@ export function Menu({
       <AuthBar auth={auth} onSignIn={onSignIn} onSignOut={onSignOut} />
 
       {auth.status === 'signedIn' && (
-        <section className="menu-section" aria-labelledby="menu-leagues">
-          <h2 id="menu-leagues" className="menu-section-title">
+        <section className="page-section" aria-labelledby="menu-leagues">
+          <h2 id="menu-leagues" className="page-section-title">
             Your Leagues
           </h2>
           <LeaguesPanel onSelectLeague={onSelectLeague} />
         </section>
       )}
 
-      <section className="menu-section" aria-labelledby="menu-practice">
-        <h2 id="menu-practice" className="menu-section-title">
+      <section className="page-section" aria-labelledby="menu-practice">
+        <h2 id="menu-practice" className="page-section-title">
           Practice Boards
         </h2>
         <div className="mode-cards">
@@ -252,8 +252,8 @@ export function Menu({
         </p>
       </section>
 
-      <section className="menu-section" aria-labelledby="menu-settings">
-        <h2 id="menu-settings" className="menu-section-title">
+      <section className="page-section" aria-labelledby="menu-settings">
+        <h2 id="menu-settings" className="page-section-title">
           Settings
         </h2>
         <AppThemePicker value={appTheme} onChange={onAppThemeChange} />
