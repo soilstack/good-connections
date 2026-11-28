@@ -255,6 +255,34 @@ describe('aggregation excludes abandoned games from solve times', () => {
     expect(agg.meanTotalTimeMs).toBe(150000) // (100000+200000)/2, the 500ms abandon excluded
   })
 
+  it('gives the median and the 5th / 95th percentiles over completed games only', () => {
+    const records: GameRecord[] = [100, 200, 300, 400, 500].map((s, i) =>
+      completedGame({ id: `g${i}`, player: 'p', context: 'practice', mode: 'B', totalSets: 1, validAt: [1], endAt: s * 1000 }),
+    )
+    records.push({
+      id: 'quit',
+      player: 'p',
+      context: 'practice',
+      mode: 'B',
+      totalSets: 3,
+      startedAtMs: 0,
+      events: [{ t_ms: 5, type: 'game_end', payload: { reason: 'abandoned' } }],
+    })
+    const agg = aggregateSolveTimes(records, 'practice', 'B')
+    expect(agg.gamesCompleted).toBe(5)
+    expect(agg.medianTotalTimeMs).toBe(300_000)
+    // Linear interpolation on rank p·(n−1), as for the league's Worst column.
+    expect(agg.p5TotalTimeMs).toBe(120_000)
+    expect(agg.p95TotalTimeMs).toBe(480_000)
+  })
+
+  it('has no percentiles before a game is completed', () => {
+    const agg = aggregateSolveTimes([], 'practice', 'A')
+    expect(agg.medianTotalTimeMs).toBeNull()
+    expect(agg.p5TotalTimeMs).toBeNull()
+    expect(agg.p95TotalTimeMs).toBeNull()
+  })
+
   it('feeds abandonment into completion rate, where it belongs', () => {
     const records: GameRecord[] = [
       completedGame({ id: 'a', player: 'p', context: 'league', mode: 'A', totalSets: 6, validAt: [1], endAt: 100 }),

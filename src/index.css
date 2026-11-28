@@ -155,7 +155,7 @@ body {
 
 /* ---- card style picker ---- */
 .theme-picker {
-  margin-top: 28px;
+  margin-top: 16px;
 }
 .theme-picker-head {
   display: flex;
@@ -164,7 +164,7 @@ body {
   gap: 12px;
   margin-bottom: 10px;
 }
-.theme-picker-head h2 {
+.theme-picker-head h3 {
   margin: 0;
   font-size: 14px;
   text-transform: uppercase;
@@ -276,7 +276,7 @@ body {
   font-size: 14px;
 }
 .leagues-section {
-  margin-top: 20px;
+  margin-top: 0;
   padding: 16px;
   border: 1px solid var(--card-border);
   border-radius: 14px;
@@ -718,7 +718,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  margin-top: 28px;
+  margin-top: 0;
 }
 .mode-card {
   text-align: left;
@@ -1426,4 +1426,38 @@ body {
 }
 .record-row.is-you {
   border-color: var(--accent);
+}
+
+/* ---- menu sections: Your Leagues / Practice Boards / Settings ---- */
+.menu-section {
+  margin-top: 32px;
+}
+.menu-section-title {
+  margin: 0 0 12px;
+  padding-bottom: 6px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+  border-bottom: 2px solid var(--card-border);
+}
+.menu-section-note {
+  margin: 10px 2px 0;
+  font-size: 12px;
+}
+.mode-card-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 6px;
+}
+.mode-stat {
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+  color: var(--muted);
+}
+.mode-stat b {
+  font-size: 16px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
 }

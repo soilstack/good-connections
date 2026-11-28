@@ -50,9 +50,7 @@ export function LeaguesPanel({ onSelectLeague }: LeaguesPanelProps) {
   }
 
   return (
-    <section className="leagues-section">
-      <h2 className="section-label">Leagues</h2>
-
+    <div className="leagues-section">
       {leagues && leagues.length > 0 && (
         <div className="league-list">
           {leagues.map((l) => {
@@ -110,6 +108,6 @@ export function LeaguesPanel({ onSelectLeague }: LeaguesPanelProps) {
         </button>
       </form>
       {error && <p className="auth-error">{error}</p>}
-    </section>
+    </div>
   )
 }

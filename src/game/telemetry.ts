@@ -14,6 +14,7 @@
  */
 
 import type { Mode } from './board'
+import { percentile } from './pace'
 
 /** League play and practice share one pipeline; this flag is what separates them. */
 export type GameContext = 'league' | 'practice'
@@ -606,6 +607,12 @@ export interface SolveTimeAggregate {
   gamesCompleted: number
   meanTotalTimeMs: number | null
   meanTimeToFirstSetMs: number | null
+  /** Middle solve time; one disastrous game barely moves it. */
+  medianTotalTimeMs: number | null
+  /** 5th percentile: a good day, without one fluke defining it. */
+  p5TotalTimeMs: number | null
+  /** 95th percentile: a bad day, likewise. */
+  p95TotalTimeMs: number | null
 }
 
 /**
@@ -623,10 +630,19 @@ export function aggregateSolveTimes(
     .filter((s) => s.completed)
 
   if (completed.length === 0) {
-    return { gamesCompleted: 0, meanTotalTimeMs: null, meanTimeToFirstSetMs: null }
+    return {
+      gamesCompleted: 0,
+      meanTotalTimeMs: null,
+      meanTimeToFirstSetMs: null,
+      medianTotalTimeMs: null,
+      p5TotalTimeMs: null,
+      p95TotalTimeMs: null,
+    }
   }
 
-  const meanTotalTimeMs = mean(completed.map((s) => s.totalTimeMs ?? 0))
+  const totals = completed.map((s) => s.totalTimeMs ?? 0)
+  const sorted = [...totals].sort((a, b) => a - b)
+  const meanTotalTimeMs = mean(totals)
   const firstSetTimes = completed
     .map((s) => s.timeToFirstSetMs)
     .filter((t): t is number => t !== null)
@@ -635,6 +651,9 @@ export function aggregateSolveTimes(
     gamesCompleted: completed.length,
     meanTotalTimeMs,
     meanTimeToFirstSetMs: firstSetTimes.length > 0 ? mean(firstSetTimes) : null,
+    medianTotalTimeMs: percentile(sorted, 0.5),
+    p5TotalTimeMs: percentile(sorted, 0.05),
+    p95TotalTimeMs: percentile(sorted, 0.95),
   }
 }
 

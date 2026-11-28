@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { Mode } from '../game/board'
-import { aggregateSolveTimes, completionRate } from '../game/telemetry'
+import { aggregateSolveTimes, type SolveTimeAggregate } from '../game/telemetry'
 import { loadRecords } from './storage'
 import { formatTime } from './format'
 import { Card } from './Card'
@@ -83,7 +83,7 @@ function AppThemePicker({
   return (
     <section className="theme-picker" aria-labelledby="app-theme-heading">
       <div className="theme-picker-head">
-        <h2 id="app-theme-heading">Appearance</h2>
+        <h3 id="app-theme-heading">Appearance</h3>
         <span>{value === 'system' ? 'Following your device' : `Always ${value}`}</span>
       </div>
       <div className="seg" role="group" aria-label="Appearance">
@@ -116,7 +116,7 @@ function ThemePicker({
   return (
     <section className="theme-picker" aria-labelledby="theme-heading">
       <div className="theme-picker-head">
-        <h2 id="theme-heading">Card style</h2>
+        <h3 id="theme-heading">Card style</h3>
         <span>{CARD_THEMES.find((theme) => theme.id === value)?.description}</span>
       </div>
       <div className="theme-options" role="group" aria-label="Card style">
@@ -140,34 +140,47 @@ function ThemePicker({
   )
 }
 
+/**
+ * Completed games only — an abandoned game is shorter than a finished one, so
+ * counting it would make giving up look fast. In Modes B and C boards range
+ * from 1 to 10 sets, and these numbers deliberately pool them all.
+ */
 function ModeCard({
   mode,
   title,
   blurb,
-  played,
-  meanMs,
-  completion,
+  agg,
   onStart,
 }: {
   mode: Mode
   title: string
   blurb: string
-  played: number
-  meanMs: number | null
-  completion: number
+  agg: SolveTimeAggregate
   onStart: (mode: Mode) => void
 }) {
+  const t = (ms: number | null) => (ms === null ? '—' : formatTime(ms))
   return (
     <button type="button" className="mode-card" onClick={() => onStart(mode)}>
       <span className="mode-card-title">{title}</span>
       <span className="mode-card-blurb">{blurb}</span>
-      <span className="mode-card-stats">
-        {played === 0
-          ? 'No games yet'
-          : `${played} completed · avg ${meanMs === null ? '—' : formatTime(meanMs)} · ${Math.round(
-              completion * 100,
-            )}% finished`}
-      </span>
+      {agg.gamesCompleted === 0 ? (
+        <span className="mode-card-stats">No completed games yet</span>
+      ) : (
+        <span className="mode-card-grid">
+          <span className="mode-stat">
+            <b>{agg.gamesCompleted}</b>completed
+          </span>
+          <span className="mode-stat">
+            <b>{t(agg.medianTotalTimeMs)}</b>median
+          </span>
+          <span className="mode-stat">
+            <b>{t(agg.p5TotalTimeMs)}</b>5th %ile
+          </span>
+          <span className="mode-stat">
+            <b>{t(agg.p95TotalTimeMs)}</b>95th %ile
+          </span>
+        </span>
+      )}
     </button>
   )
 }
@@ -193,46 +206,59 @@ export function Menu({
     <div className="menu">
       <header className="menu-head">
         <h1>Set</h1>
-        <p className="muted">Practice — find every set on the board.</p>
+        <p className="muted">Find every set on the board.</p>
       </header>
 
       <AuthBar auth={auth} onSignIn={onSignIn} onSignOut={onSignOut} />
 
-      {auth.status === 'signedIn' && <LeaguesPanel onSelectLeague={onSelectLeague} />}
+      {auth.status === 'signedIn' && (
+        <section className="menu-section" aria-labelledby="menu-leagues">
+          <h2 id="menu-leagues" className="menu-section-title">
+            Your Leagues
+          </h2>
+          <LeaguesPanel onSelectLeague={onSelectLeague} />
+        </section>
+      )}
 
-      <AppThemePicker value={appTheme} onChange={onAppThemeChange} />
+      <section className="menu-section" aria-labelledby="menu-practice">
+        <h2 id="menu-practice" className="menu-section-title">
+          Practice Boards
+        </h2>
+        <div className="mode-cards">
+          <ModeCard
+            mode="A"
+            title="Mode A · Six sets"
+            blurb="The board has exactly 6 sets. You can see how many remain."
+            agg={aggA}
+            onStart={onStart}
+          />
+          <ModeCard
+            mode="B"
+            title="Mode B · Unknown"
+            blurb="Anywhere from 1 to 10 sets. You are not told how many."
+            agg={aggB}
+            onStart={onStart}
+          />
+          <ModeCard
+            mode="C"
+            title="Mode C · Hardcore"
+            blurb="Unknown count, no auto-finish. Hit Done when you think you’re done — a wrong Done adds a growing time penalty."
+            agg={aggC}
+            onStart={onStart}
+          />
+        </div>
+        <p className="muted menu-section-note">
+          Times are over completed games only; boards of every size are pooled.
+        </p>
+      </section>
 
-      <ThemePicker value={cardTheme} onChange={onCardThemeChange} />
-
-      <div className="mode-cards">
-        <ModeCard
-          mode="A"
-          title="Mode A · Six sets"
-          blurb="The board has exactly 6 sets. You can see how many remain."
-          played={aggA.gamesCompleted}
-          meanMs={aggA.meanTotalTimeMs}
-          completion={completionRate(records, 'practice', 'A')}
-          onStart={onStart}
-        />
-        <ModeCard
-          mode="B"
-          title="Mode B · Unknown"
-          blurb="Anywhere from 1 to 10 sets. You are not told how many."
-          played={aggB.gamesCompleted}
-          meanMs={aggB.meanTotalTimeMs}
-          completion={completionRate(records, 'practice', 'B')}
-          onStart={onStart}
-        />
-        <ModeCard
-          mode="C"
-          title="Mode C · Hardcore"
-          blurb="Unknown count, no auto-finish. Hit Done when you think you’re done — a wrong Done adds a growing time penalty."
-          played={aggC.gamesCompleted}
-          meanMs={aggC.meanTotalTimeMs}
-          completion={completionRate(records, 'practice', 'C')}
-          onStart={onStart}
-        />
-      </div>
+      <section className="menu-section" aria-labelledby="menu-settings">
+        <h2 id="menu-settings" className="menu-section-title">
+          Settings
+        </h2>
+        <AppThemePicker value={appTheme} onChange={onAppThemeChange} />
+        <ThemePicker value={cardTheme} onChange={onCardThemeChange} />
+      </section>
     </div>
   )
 }
