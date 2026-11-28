@@ -45,6 +45,7 @@ export function SameBoardCompare({
   currentUserId,
   roster,
   historic = false,
+  title,
 }: {
   rows: LeaderboardRow[]
   currentUserId: string
@@ -52,6 +53,8 @@ export function SameBoardCompare({
   roster?: string[] | null
   /** A finished day rather than today's live one. */
   historic?: boolean
+  /** Overrides the heading (practice has no "today"). */
+  title?: string
 }) {
   const [detail, setDetail] = useState<Detail | null>(null)
 
@@ -108,7 +111,7 @@ export function SameBoardCompare({
 
   return (
     <section className="league-stats">
-      <h2 className="section-label">{historic ? 'The board — pace' : 'Today’s board — pace'}</h2>
+      <h2 className="section-label">{title ?? (historic ? 'The board — pace' : 'Today’s board — pace')}</h2>
       <svg
         className="pace-chart"
         viewBox={`0 0 ${W} ${H}`}
@@ -245,7 +248,8 @@ export function SameBoardCompare({
           <span key={s.userId} className={`pace-key${s.isYou ? ' is-you' : ''}`}>
             <span className="pace-swatch" style={{ background: s.colour }} />
             {s.name}
-            {s.isYou ? ' (you)' : ''}
+            {/* A lone line needs no tag to say whose it is. */}
+            {s.isYou && series.length > 1 ? ' (you)' : ''}
             {s.pace.penaltyMs > 0 && (
               <span className="pace-key-pen"> +{formatTime(s.pace.penaltyMs)}</span>
             )}

@@ -115,7 +115,8 @@ export function Game({ board, session, onExit, onPlayAgain, onPractice }: GamePr
         board={board}
         stats={game.stats}
         endReason={game.endReason}
-        missedSets={game.missedSets}
+        events={game.record?.events ?? []}
+        found={game.found}
         onPlayAgain={onPlayAgain ?? onExit}
         onMenu={onExit}
       />

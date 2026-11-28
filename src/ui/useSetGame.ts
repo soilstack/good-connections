@@ -40,8 +40,6 @@ export interface SetGameState {
   elapsedMs: number
   record: GameRecord | null
   stats: GameStats | null
-  /** Solution sets not found, revealed on end (practice reveals immediately). */
-  missedSets: Triple[]
   /** Transient message, e.g. Mode C's "didn't find all" penalty notice. */
   notice: string | null
   toggleCard: (i: number) => void
@@ -242,9 +240,6 @@ export function useSetGame({
     noticeTimer.current = window.setTimeout(() => setNotice(null), 1800)
   }, [status, abandonOpen, found, board, recorder, finish, penaltyBaseMs])
 
-  const missedSets =
-    status === 'ended' ? board.sets.filter((_, idx) => !found.has(idx)) : []
-
   return {
     selected,
     found,
@@ -257,7 +252,6 @@ export function useSetGame({
     elapsedMs,
     record,
     stats: record ? deriveStats(record) : null,
-    missedSets,
     notice,
     toggleCard,
     pressDone,

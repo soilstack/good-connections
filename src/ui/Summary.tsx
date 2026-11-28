@@ -1,80 +1,88 @@
 import type { Board } from '../game/board'
-import type { GameStats } from '../game/telemetry'
-import type { Triple } from '../game/set'
-import { Card } from './Card'
+import { findOrderString, type GameStats, type TelemetryEvent } from '../game/telemetry'
+import type { LeaderboardRow } from '../lib/leagues'
 import { formatTime } from './format'
+import { Stat } from './Stat'
+import { SameBoardCompare } from './SameBoardCompare'
+import { SolveTimelineView } from './SolveTimelineView'
+import { BoardMini, LetteredSets, OrderStringView } from './MatchSummary'
 
 interface SummaryProps {
   board: Board
   stats: GameStats
+  /** The game's event log — the pace chart, order string and timeline all read it. */
+  events: readonly TelemetryEvent[]
   endReason: 'completed' | 'abandoned'
-  /** Solution sets the player did not find (already computed by the hook). */
-  missedSets: Triple[]
+  /** Indices (into board.sets) of the sets the player found. */
+  found: ReadonlySet<number>
   onPlayAgain: () => void
   onMenu: () => void
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="stat">
-      <span className="stat-value">{value}</span>
-      <span className="stat-label">{label}</span>
-    </div>
-  )
-}
-
-function meanInterval(stats: GameStats): string {
-  if (stats.setIntervalsMs.length === 0) return '—'
-  const mean = stats.setIntervalsMs.reduce((a, b) => a + b, 0) / stats.setIntervalsMs.length
-  return formatTime(mean, true)
-}
-
-export function Summary({ board, stats, endReason, missedSets, onPlayAgain, onMenu }: SummaryProps) {
+/**
+ * End of a practice game. Shows what a league game shows — the headline
+ * numbers, the pace chart, the order string and the set-by-set timeline — and
+ * then the sets and the board. There is nobody to leak to in practice, so the
+ * missed sets and the board are shown at once, given up or not.
+ */
+export function Summary({ board, stats, events, endReason, found, onPlayAgain, onMenu }: SummaryProps) {
   const total = board.sets.length
-  const found = stats.setsFound
-  const attempts = stats.errorCount + stats.setsFound
+  const order = findOrderString(events, board.mode)
+  const missed = board.sets.map((_, si) => si).filter((si) => !found.has(si))
+  // The pace chart takes leaderboard rows; practice is a field of one.
+  const self: LeaderboardRow = { userId: 'local', displayName: 'You', stats, events: [...events] }
 
   return (
     <div className="summary">
       <header className="summary-head">
         <h1>{endReason === 'completed' ? 'Solved!' : 'Gave up'}</h1>
         <p className="muted">
-          {found} of {total} {total === 1 ? 'set' : 'sets'} found in{' '}
-          {formatTime(stats.totalTimeMs ?? 0)}
+          Practice · Mode {board.mode} · {stats.setsFound} of {total} {total === 1 ? 'set' : 'sets'}{' '}
+          found
         </p>
       </header>
 
       <div className="stats-grid">
-        <Stat label="Total time" value={formatTime(stats.totalTimeMs ?? 0, true)} />
         <Stat
-          label="Time to first"
-          value={stats.timeToFirstSetMs === null ? '—' : formatTime(stats.timeToFirstSetMs, true)}
+          label={stats.completed ? 'Your time' : 'Gave up at'}
+          value={stats.totalTimeMs === null ? '—' : formatTime(stats.totalTimeMs, true)}
         />
-        <Stat label="Avg between sets" value={meanInterval(stats)} />
-        <Stat label="Mistakes" value={String(stats.errorCount)} />
-        <Stat label="Error rate" value={attempts === 0 ? '—' : `${Math.round(stats.errorRate * 100)}%`} />
+        <Stat label="Sets found" value={`${stats.setsFound}`} />
+        <Stat label="Mistakes" value={`${stats.errorCount}`} />
         {stats.penaltyMs > 0 && <Stat label="Penalties" value={`+${formatTime(stats.penaltyMs)}`} />}
-        <Stat label="Completed" value={stats.completed ? 'Yes' : 'No'} />
       </div>
 
-      {missedSets.length > 0 && (
-        <section className="missed">
-          <h2>
-            {endReason === 'abandoned' ? 'Sets you missed' : 'Remaining sets'} ({missedSets.length})
-          </h2>
-          <div className="missed-list">
-            {missedSets.map((set, si) => (
-              <div className="missed-set" key={si}>
-                {set.map((ci) => (
-                  <div className="mini-card" key={ci}>
-                    <Card card={board.cards[ci]!} />
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      {/* `historic`: nothing here is hidden from anyone, so no waiting for a
+          completed game before the chart may show. */}
+      <SameBoardCompare rows={[self]} currentUserId="local" historic title="Pace" />
+
+      <section className="league-stats">
+        <h2 className="section-label">Your solve</h2>
+        {order && (
+          <p className="practice-order">
+            <OrderStringView order={order} />
+          </p>
+        )}
+        <SolveTimelineView events={[...events]} />
+      </section>
+
+      <section className="league-stats">
+        {endReason === 'abandoned' && missed.length > 0 ? (
+          <>
+            <h2 className="section-label">Sets you missed ({missed.length})</h2>
+            <LetteredSets board={board} indices={missed} />
+          </>
+        ) : (
+          <>
+            <h2 className="section-label">The sets</h2>
+            <LetteredSets board={board} indices={board.sets.map((_, si) => si)} />
+          </>
+        )}
+        <p className="muted timeline-hint">
+          Sets are lettered by their place in the board’s solution, as in the order string above.
+        </p>
+        <BoardMini board={board} title="The board" />
+      </section>
 
       <div className="summary-actions">
         <button type="button" className="btn btn-primary" onClick={onPlayAgain}>

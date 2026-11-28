@@ -237,17 +237,10 @@ export function MatchSummary({
                 lower case a repeat, x a false set. Green and bold only for a
                 perfect or almost-perfect game; everything else in grey. */}
             {e.order && (
-              <span className={`order-string is-${e.order.rating}`}>
-                {e.order.text}
-                {e.order.rating === 'mocked' && puzzleDate && (
-                  <MockingRemark userId={e.userId} puzzleDate={puzzleDate} />
-                )}
-                {(e.order.rating === 'perfect' || e.order.rating === 'almost-perfect') && (
-                  <span className="order-remark">
-                    {e.order.rating === 'perfect' ? '‘Perfect’ Play…' : 'Almost perfect...sigh'}
-                  </span>
-                )}
-              </span>
+              <OrderStringView
+                order={e.order}
+                {...(puzzleDate ? { mocking: { userId: e.userId, puzzleDate } } : {})}
+              />
             )}
             {awardsFor(e).map((a) => (
               <span key={a.key} className="member-award">
@@ -276,47 +269,84 @@ export function MatchSummary({
             : ''}
       </p>
 
-      {reveal && board && (
-        <div className="set-reveal">
-          {board.sets.map((set, si) => (
-            <div className="set-reveal-item" key={si}>
-              <span className="set-reveal-label">{setLabel(si)}</span>
-              <div className="missed-set">
-                {set.map((ci) => (
-                  <div className="mini-card" key={ci}>
-                    <Card card={board.cards[ci]!} />
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      {reveal && board && <LetteredSets board={board} indices={board.sets.map((_, si) => si)} />}
 
-      {/* The whole board as it was dealt, under the same gate as the sets, laid
-          out exactly as in play so "top-left" means the same card it did then.
+      {/* The whole board as it was dealt, under the same gate as the sets.
           Sized so the six sets and the board fit one iPhone screen together. */}
-      {reveal && board && (
-        <>
-          <h2 className="section-label section-label-gap">
-            {historic ? 'The board' : 'Today’s board'}
-          </h2>
-          <p className="muted board-mini-sub">
-            A perfect scan from the top-left card checks{' '}
-            <b>{canonicalChecksToFinish(board.sets, board.cards.length)}</b> of the{' '}
-            {tripleCount(board.cards.length)} possible three-card groups before it finds the last
-            set.
-          </p>
-          <div className="board-mini" aria-label="The board as dealt">
-            {board.cards.map((c, ci) => (
+      {reveal && board && <BoardMini board={board} title={historic ? 'The board' : 'Today’s board'} />}
+
+    </section>
+  )
+}
+
+/**
+ * Everything a player submitted, in order: upper case a new find, lower case a
+ * repeat, x a false set. Green and bold only for a perfect or almost-perfect
+ * game; everything else in grey. `mocking` seeds the botched-game remark (league
+ * only — it is rolled per player per day).
+ */
+export function OrderStringView({
+  order,
+  mocking,
+}: {
+  order: FindOrder
+  mocking?: { userId: string; puzzleDate: string }
+}) {
+  return (
+    <span className={`order-string is-${order.rating}`}>
+      {order.text}
+      {order.rating === 'mocked' && mocking && (
+        <MockingRemark userId={mocking.userId} puzzleDate={mocking.puzzleDate} />
+      )}
+      {(order.rating === 'perfect' || order.rating === 'almost-perfect') && (
+        <span className="order-remark">
+          {order.rating === 'perfect' ? '‘Perfect’ Play…' : 'Almost perfect...sigh'}
+        </span>
+      )}
+    </span>
+  )
+}
+
+/** The chosen solution sets, each with its letter, so A–F line up with the order string. */
+export function LetteredSets({ board, indices }: { board: Board; indices: readonly number[] }) {
+  return (
+    <div className="set-reveal">
+      {indices.map((si) => (
+        <div className="set-reveal-item" key={si}>
+          <span className="set-reveal-label">{setLabel(si)}</span>
+          <div className="missed-set">
+            {board.sets[si]!.map((ci) => (
               <div className="mini-card" key={ci}>
-                <Card card={c} />
+                <Card card={board.cards[ci]!} />
               </div>
             ))}
           </div>
-        </>
-      )}
+        </div>
+      ))}
+    </div>
+  )
+}
 
-    </section>
+/**
+ * The whole board as it was dealt, laid out exactly as in play so "top-left"
+ * means the same card it did then, with the canonical-scan check count.
+ */
+export function BoardMini({ board, title }: { board: Board; title: string }) {
+  return (
+    <>
+      <h2 className="section-label section-label-gap">{title}</h2>
+      <p className="muted board-mini-sub">
+        A perfect scan from the top-left card checks{' '}
+        <b>{canonicalChecksToFinish(board.sets, board.cards.length)}</b> of the{' '}
+        {tripleCount(board.cards.length)} possible three-card groups before it finds the last set.
+      </p>
+      <div className="board-mini" aria-label="The board as dealt">
+        {board.cards.map((c, ci) => (
+          <div className="mini-card" key={ci}>
+            <Card card={c} />
+          </div>
+        ))}
+      </div>
+    </>
   )
 }
