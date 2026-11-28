@@ -60,7 +60,7 @@ export function SameBoardCompare({
   // finished day that is moot — the board is over, and someone who missed it
   // entirely should still be able to look.
   const me = rows.find((r) => r.userId === currentUserId)
-  if (rows.length < 2) return null
+  if (rows.length === 0) return null
   if (!historic && (!me || !me.stats.completed)) return null
 
   const ordered = [...rows].sort((a, b) => a.userId.localeCompare(b.userId))

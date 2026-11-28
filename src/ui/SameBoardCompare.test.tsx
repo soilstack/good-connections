@@ -249,9 +249,16 @@ describe('when the chart is allowed to show', () => {
     expect(svg).not.toContain('Today’s board')
   })
 
-  it('still needs two players to be worth drawing', () => {
+  it('draws a lone player — the first finisher of the day sees their own line', () => {
     const svg = renderToStaticMarkup(
-      <SameBoardCompare rows={[finished]} currentUserId="a" roster={['a']} historic />,
+      <SameBoardCompare rows={[finished]} currentUserId="a" roster={['a']} />,
+    )
+    expect(svg.match(/<polyline /g)?.length).toBe(1)
+  })
+
+  it('draws nothing with nobody on the board', () => {
+    const svg = renderToStaticMarkup(
+      <SameBoardCompare rows={[]} currentUserId="a" roster={['a']} historic />,
     )
     expect(svg).toBe('')
   })
