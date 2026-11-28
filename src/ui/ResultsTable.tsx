@@ -28,7 +28,7 @@ export function ResultsTable({
             <th scope="col" title="Days with the fastest finished solve">
               1st
             </th>
-            <th scope="col" title="“Perfect Play!” games">
+            <th scope="col" title="“‘Perfect’ Play…” games">
               Perfect
             </th>
             {mode === 'A' && (

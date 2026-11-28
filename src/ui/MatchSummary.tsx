@@ -244,7 +244,7 @@ export function MatchSummary({
                 )}
                 {(e.order.rating === 'perfect' || e.order.rating === 'almost-perfect') && (
                   <span className="order-remark">
-                    {e.order.rating === 'perfect' ? 'Perfect Play!' : 'Almost perfect...sigh'}
+                    {e.order.rating === 'perfect' ? '‘Perfect’ Play…' : 'Almost perfect...sigh'}
                   </span>
                 )}
               </span>

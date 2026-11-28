@@ -336,7 +336,7 @@ describe('MatchSummary order-string remark', () => {
       <MatchSummary mode="A" rows={[finished([[1_000, 0], [2_000, 1], [3_000, 2]])]} currentUserId="p" />,
     )
     expect(html).toContain('order-string is-perfect')
-    expect(text(html)).toContain('ABC Perfect Play!')
+    expect(text(html)).toContain('ABC ‘Perfect’ Play…')
   })
 
   it('labels an almost-perfect game', () => {
@@ -369,7 +369,7 @@ describe('MatchSummary order-string remark', () => {
     )
     expect(html).toContain('order-string is-other')
     expect(text(html)).toContain('AxBC')
-    expect(html).not.toContain('Perfect Play!')
+    expect(html).not.toContain('‘Perfect’ Play…')
     expect(html).not.toContain('Almost perfect')
   })
 

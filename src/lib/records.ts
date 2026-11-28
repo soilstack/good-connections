@@ -157,7 +157,7 @@ export function personalBests(games: readonly PbGame[], mode: Mode): PersonalBes
 
 /** A league game for the Results table: a {@link PbGame} plus its rating. */
 export interface ResultsGame extends PbGame {
-  /** Rated "Perfect Play!" by findOrderString. */
+  /** Rated "‘Perfect’ Play…" by findOrderString. */
   perfect: boolean
 }
 
