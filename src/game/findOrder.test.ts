@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ditheringMs, findOrderString } from './telemetry'
+import { deriveStats, ditheringMs, findOrderString, gaveUpWithAllFound, type GameRecord } from './telemetry'
 import type { TelemetryEvent } from './telemetry'
 
 const found = (t: number, setIndex: number): TelemetryEvent => ({
@@ -258,5 +258,29 @@ describe('ditheringMs', () => {
   it('never goes negative', () => {
     // Defensive: a malformed log must not produce a negative "thinking time".
     expect(ditheringMs([found(20_000, 0), done(10_000, true)])).toBe(0)
+  })
+})
+
+describe('gaveUpWithAllFound', () => {
+  const stats = (events: TelemetryEvent[]) => deriveStats({ events } as GameRecord)
+
+  it('every set found, then given up: yes', () => {
+    // Mode C waits for Done; this player had them all and quit anyway.
+    const s = stats([...sequence([0, 1, 2]), end(9_000, 'abandoned')])
+    expect(gaveUpWithAllFound(s, 3)).toBe(true)
+  })
+
+  it('a set still missing: no', () => {
+    const s = stats([...sequence([0, 1]), end(9_000, 'abandoned')])
+    expect(gaveUpWithAllFound(s, 3)).toBe(false)
+  })
+
+  it('a completed game: no', () => {
+    const s = stats([...sequence([0, 1, 2]), done(4_000, true), end(4_000)])
+    expect(gaveUpWithAllFound(s, 3)).toBe(false)
+  })
+
+  it('a game still in progress: no', () => {
+    expect(gaveUpWithAllFound(stats(sequence([0, 1, 2])), 3)).toBe(false)
   })
 })

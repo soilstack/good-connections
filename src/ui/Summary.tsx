@@ -1,5 +1,6 @@
 import type { Board } from '../game/board'
-import { findOrderString, type GameStats, type TelemetryEvent } from '../game/telemetry'
+import { findOrderString, gaveUpWithAllFound, type GameStats, type TelemetryEvent } from '../game/telemetry'
+import { HadThemAllBanner } from './HadThemAllBanner'
 import type { LeaderboardRow } from '../lib/leagues'
 import { formatTime } from './format'
 import { Stat } from './Stat'
@@ -41,6 +42,8 @@ export function Summary({ board, stats, events, endReason, found, onPlayAgain, o
           found
         </p>
       </header>
+
+      {gaveUpWithAllFound(stats, total) && <HadThemAllBanner totalSets={total} />}
 
       <div className="stats-grid">
         <Stat

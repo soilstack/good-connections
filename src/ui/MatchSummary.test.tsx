@@ -534,3 +534,24 @@ describe('MatchSummary Mode C lost wins', () => {
     }
   })
 })
+
+describe('MatchSummary: gave up with every set found', () => {
+  /** Mode C, two-set board: finds `found` sets, then gives up at 90s. */
+  const quitter = (name: string, found: number): LeaderboardRow => {
+    const events: TelemetryEvent[] = Array.from({ length: found }, (_, i) => ({
+      t_ms: (i + 1) * 10_000,
+      type: 'set_valid' as const,
+      payload: { cards: [0, 1, 2] as [number, number, number], setIndex: i },
+    }))
+    events.push({ t_ms: 90_000, type: 'game_end', payload: { reason: 'abandoned' } })
+    return { userId: name, displayName: name, stats: deriveStats({ events } as GameRecord), events, totalSets: 2 }
+  }
+
+  it('mocks the player who had them all, straight away — it is a fact about their game, not a ranking', () => {
+    const rows = [quitter('all', 2), quitter('some', 1)]
+    const html = renderToStaticMarkup(<MatchSummary mode="C" rows={rows} currentUserId="some" reveal={null} />)
+    expect(rowText(html, 'all')).toContain('Had them all, gave up anyway!')
+    expect(rowText(html, 'all')).toContain('All 2 sets found')
+    expect(rowText(html, 'some')).not.toContain('Had them all')
+  })
+})

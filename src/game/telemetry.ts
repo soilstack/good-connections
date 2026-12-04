@@ -585,6 +585,19 @@ export function findOrderString(
 }
 
 /**
+ * Gave up with nothing left to find: every set on the board already found, and
+ * the player quit instead of pressing Done. Only Mode C can produce it (A and B
+ * end themselves on the last set), and it is still a give-up — it ranks and
+ * scores as one. It is only worth saying, loudly.
+ *
+ * Telling anyone this leaks nothing: there are no missed sets to reveal, and
+ * the count it implies is the one every finisher's row already shows.
+ */
+export function gaveUpWithAllFound(stats: GameStats, totalSets: number): boolean {
+  return stats.abandoned && totalSets > 0 && stats.setsFound >= totalSets
+}
+
+/**
  * Mode C only: the gap between finding the last set and pressing "Done"
  * successfully — how long the player sat there unsure they were finished.
  *

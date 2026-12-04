@@ -67,5 +67,15 @@ describe('practice summary', () => {
     // The whole board, all twelve cards, after the missed sets.
     const boardPart = raw.slice(raw.indexOf('board-mini"'))
     expect(boardPart.match(/class="mini-card"/g)?.length).toBe(12)
+    expect(html).not.toContain('You had them all')
+  })
+
+  it('gave up with every set already found: says so, instead of a list of nothing missed', () => {
+    const html = text(render([0, 1, 2, 3, 4, 5], 'abandoned'))
+    expect(html).toContain('You had them all!')
+    expect(html).toContain('All 6 sets found')
+    expect(html).not.toContain('Sets you missed')
+    expect(html).toContain('The sets')
+    expect(html).toContain('The board')
   })
 })

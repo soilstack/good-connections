@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Board, Mode } from '../game/board'
-import type { GameStats } from '../game/telemetry'
+import { gaveUpWithAllFound, type GameStats } from '../game/telemetry'
+import { HadThemAllBanner } from './HadThemAllBanner'
 import {
   getLeaderboard,
   getLeagueDates,
@@ -234,6 +235,8 @@ export function LeagueResult({
   // get the banner, everyone's get a tag on the leaderboard.
   const dayPbs = leagueStats?.personalBests.filter((p) => p.puzzleDate === date) ?? []
   const myPbs = dayPbs.filter((p) => p.userId === userId)
+  // The viewer's own game on the day on screen.
+  const mine = rows?.find((r) => r.userId === userId) ?? null
   // The ranking is by millisecond; whole seconds can make two solves look tied.
   // Rows come completed-first, fastest-first, so the finishers' times are a
   // sorted prefix and each gets just enough decimals to tell it from its
@@ -327,6 +330,9 @@ export function LeagueResult({
 
         {held && <RecordBanner held={held} />}
         {myPbs.length > 0 && <PersonalBestBanner pbs={myPbs} />}
+        {mine && gaveUpWithAllFound(mine.stats, mine.totalSets) && (
+          <HadThemAllBanner totalSets={mine.totalSets} />
+        )}
 
         {showOwnStats && (
           <div className="stats-grid">
@@ -377,6 +383,7 @@ export function LeagueResult({
                       {!r.stats.completed && r.stats.totalTimeMs !== null && (
                         <span className="leader-sub">
                           gave up at {formatTime(r.stats.totalTimeMs)}
+                          {gaveUpWithAllFound(r.stats, r.totalSets) && ' with all of them found 🤦'}
                         </span>
                       )}
                       {/* Penalties are already inside that time; naming them

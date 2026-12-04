@@ -1,7 +1,7 @@
 import { mockingRoll } from './mocking'
 import type { Board, Mode } from '../game/board'
 import { canonicalChecksToFinish, tripleCount } from '../game/set'
-import { ditheringMs, findOrderString, matchHighlights, type FindOrder } from '../game/telemetry'
+import { ditheringMs, findOrderString, gaveUpWithAllFound, matchHighlights, type FindOrder } from '../game/telemetry'
 import type { LeaderboardRow } from '../lib/leagues'
 import { heroToZero, lostWins, zeroToHero } from '../lib/records'
 import { Card } from './Card'
@@ -27,6 +27,8 @@ interface Entry {
   order: FindOrder | null
   /** Mode C: how long they sat on a finished board before pressing Done. */
   ditheringMs: number | null
+  /** Gave up with every set found: the board's set count. Null otherwise. */
+  hadThemAll: number | null
 }
 
 /** The set index most players share, if enough of them do to be worth saying. */
@@ -134,6 +136,7 @@ export function MatchSummary({
     last: high.last && { label: setLabel(high.last.setIndex), atMs: high.last.atMs },
     order: findOrderString(row.events, mode, row.totalSets),
     ditheringMs: ditheringMs(row.events),
+    hadThemAll: gaveUpWithAllFound(row.stats, row.totalSets) ? row.totalSets : null,
   }))
   if (entries.every((e) => e.last === null)) return null
 
@@ -162,6 +165,18 @@ export function MatchSummary({
 
   /** The day's awards for one player, shown in their own row. */
   const awardsFor = (e: Entry) => [
+    // Not gated on the field: it is a fact about their own game, and no later
+    // finisher can change it.
+    ...(e.hadThemAll !== null
+      ? [
+          {
+            key: 'had-them-all',
+            icon: '🤦',
+            title: 'Had them all, gave up anyway!',
+            why: `${e.hadThemAll === 1 ? 'The only set' : `All ${e.hadThemAll} sets`} found — one press of Done from a finish.`,
+          },
+        ]
+      : []),
     ...(e.userId === heroId
       ? [{ key: 'hero', icon: '🦸 → 🫠', title: 'Hero to Zero!', why: 'Fastest to five sets, then finished last.' }]
       : []),
