@@ -7,6 +7,7 @@ import {
   personalBests,
   recordHeld,
   resultsTable,
+  victoryNews,
   zeroToHero,
   type PbGame,
 } from './records'
@@ -506,5 +507,74 @@ describe('fastestPerSetCount', () => {
   it('ranks the earlier day first on an exact tie', () => {
     const out = fastestPerSetCount([s(3, 'late', 30_000, '2026-10-05'), s(3, 'early', 30_000, '2026-10-02')])
     expect(out[0]!.records.map((r) => r.userId)).toEqual(['early', 'late'])
+  })
+})
+
+describe('victoryNews', () => {
+  /** A finished game ending at `total` ms. */
+  const win = (userId: string, date: string, total: number) => six(userId, date, 1_000, total)
+  const on = (news: ReturnType<typeof victoryNews>, date: string) => news.filter((n) => n.puzzleDate === date)
+
+  it('celebrates a player’s first ever win', () => {
+    const news = victoryNews([win('mds', '2026-10-01', 90_000), win('tm', '2026-10-01', 80_000)])
+    expect(news).toEqual([{ userId: 'tm', puzzleDate: '2026-10-01', kind: 'first-win' }])
+  })
+
+  it('announces a drought of more than five days, counted in calendar days since the last win', () => {
+    const news = victoryNews([
+      win('tm', '2026-10-01', 80_000),
+      win('mds', '2026-10-01', 90_000),
+      win('mds', '2026-10-02', 70_000), // mds's first win
+      win('tm', '2026-10-02', 75_000),
+      win('tm', '2026-10-08', 60_000), // 7 days after tm's last win on the 1st
+      win('mds', '2026-10-08', 65_000),
+    ])
+    expect(on(news, '2026-10-08')).toEqual([
+      { userId: 'tm', puzzleDate: '2026-10-08', kind: 'drought-broken', days: 7 },
+    ])
+  })
+
+  it('says nothing for a gap of exactly five days', () => {
+    const news = victoryNews([win('tm', '2026-10-01', 80_000), win('tm', '2026-10-06', 80_000)])
+    expect(on(news, '2026-10-06')).toEqual([])
+  })
+
+  it('six days is a drought', () => {
+    const news = victoryNews([win('tm', '2026-10-01', 80_000), win('tm', '2026-10-07', 80_000)])
+    expect(on(news, '2026-10-07')).toEqual([
+      { userId: 'tm', puzzleDate: '2026-10-07', kind: 'drought-broken', days: 6 },
+    ])
+  })
+
+  it('counts across a month end', () => {
+    const news = victoryNews([win('tm', '2026-10-28', 80_000), win('tm', '2026-11-04', 80_000)])
+    expect(on(news, '2026-11-04')[0]).toMatchObject({ kind: 'drought-broken', days: 7 })
+  })
+
+  it('days without a win in between do not reset anything; days played do not matter', () => {
+    const news = victoryNews([
+      win('tm', '2026-10-01', 80_000),
+      win('tm', '2026-10-04', 99_000), // played, lost
+      win('mds', '2026-10-04', 50_000),
+      win('tm', '2026-10-10', 80_000),
+    ])
+    expect(on(news, '2026-10-10')).toEqual([
+      { userId: 'tm', puzzleDate: '2026-10-10', kind: 'drought-broken', days: 9 },
+    ])
+  })
+
+  it('a give-up never wins, even as the only game of the day', () => {
+    const news = victoryNews([
+      win('tm', '2026-10-01', 80_000),
+      game('tm', '2026-10-09', [1_000], { gaveUp: true }),
+      win('tm', '2026-10-10', 80_000),
+    ])
+    expect(on(news, '2026-10-09')).toEqual([])
+    expect(on(news, '2026-10-10')[0]).toMatchObject({ kind: 'drought-broken', days: 9 })
+  })
+
+  it('a shared first place is news for both', () => {
+    const news = victoryNews([win('tm', '2026-10-01', 80_000), win('mds', '2026-10-01', 80_000)])
+    expect(news.map((n) => n.userId).sort()).toEqual(['mds', 'tm'])
   })
 })

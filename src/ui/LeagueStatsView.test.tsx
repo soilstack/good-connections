@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { LeagueNotables, LeagueStatsView } from './LeagueStatsView'
 import { BattleHistory } from './BattleHistory'
 import { SetCountRecords } from './SetCountRecords'
-import { LeagueResult, PersonalBestBanner, RecordBanner } from './LeagueResult'
+import { LeagueResult, PersonalBestBanner, RecordBanner, VictoryBanner } from './LeagueResult'
 import type { LeagueStats, SoloRecord } from '../lib/leagues'
 
 const text = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
@@ -21,6 +21,7 @@ const base: LeagueStats = {
   members: [],
   notables: [],
   personalBests: [],
+  victoryNews: [],
   results: [],
   headToHead: [],
   medianSeries: [],
@@ -341,5 +342,36 @@ describe('LeagueResult page layout', () => {
     expect(html).toContain('Practice Mode A')
     expect(html).toContain('Analysis ↓')
     expect(page()).not.toContain('Practice Mode')
+  })
+})
+
+describe('VictoryBanner', () => {
+  it('congratulates a broken drought, by name', () => {
+    const html = renderToStaticMarkup(
+      <VictoryBanner
+        news={{ userId: 'rw', puzzleDate: 'd', kind: 'drought-broken', days: 12 }}
+        name="RW"
+        isYou={false}
+      />,
+    )
+    expect(text(html)).toContain('Congratulations to RW for breaking their 12-day victory drought!')
+  })
+
+  it('celebrates a first ever win instead', () => {
+    const html = renderToStaticMarkup(
+      <VictoryBanner news={{ userId: 'jan', puzzleDate: 'd', kind: 'first-win' }} name="Jan" isYou={false} />,
+    )
+    expect(text(html)).toContain('Congratulations to Jan on their first ever victory!')
+  })
+
+  it('speaks to the viewer when it is theirs', () => {
+    const drought = renderToStaticMarkup(
+      <VictoryBanner news={{ userId: 'me', puzzleDate: 'd', kind: 'drought-broken', days: 6 }} name="MDS" isYou />,
+    )
+    expect(text(drought)).toContain('Congratulations, MDS — you broke your 6-day victory drought!')
+    const first = renderToStaticMarkup(
+      <VictoryBanner news={{ userId: 'me', puzzleDate: 'd', kind: 'first-win' }} name="MDS" isYou />,
+    )
+    expect(text(first)).toContain('Congratulations, MDS — your first ever victory!')
   })
 })

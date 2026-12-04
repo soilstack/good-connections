@@ -3,7 +3,17 @@ import { generateBoard, mulberry32, type Board, type Mode } from '../game/board'
 import { boardFromPool } from '../game/relabel'
 import { runningMedian, timeSpread, type MedianPoint, type TimeSpread } from '../game/pace'
 import { zonedDateISO } from './time'
-import { fastestPerSetCount, headToHead, personalBests, resultsTable, TOP_SOLVES, type PersonalBest, type ResultsRow } from './records'
+import {
+  fastestPerSetCount,
+  headToHead,
+  personalBests,
+  resultsTable,
+  TOP_SOLVES,
+  victoryNews,
+  type PersonalBest,
+  type ResultsRow,
+  type VictoryNews,
+} from './records'
 import {
   deriveStats,
   finalSetGapMs,
@@ -318,6 +328,8 @@ export interface LeagueStats {
   notables: NotableRecord[]
   /** Every game that set a personal best, oldest first. */
   personalBests: PersonalBest[]
+  /** First ever wins and broken victory droughts, oldest first. */
+  victoryNews: VictoryNews[]
   /** The Results table: games, first places, perfects, best first five. */
   results: (ResultsRow & { displayName: string })[]
   /** The Results table again, once per pair of players that shared a day. */
@@ -548,6 +560,7 @@ export async function getLeagueStats(leagueId: string, mode: Mode): Promise<Leag
     members,
     notables,
     personalBests: pbs,
+    victoryNews: victoryNews(asPb),
     results,
     headToHead: pairs,
     medianSeries,

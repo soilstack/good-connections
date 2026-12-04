@@ -12,7 +12,7 @@ import {
   type LeaderboardRow,
   type LeagueStats,
 } from '../lib/leagues'
-import { recordHeld, type PersonalBest, type RecordHeld } from '../lib/records'
+import { recordHeld, type PersonalBest, type RecordHeld, type VictoryNews } from '../lib/records'
 import { viewableDates } from '../lib/leagueDates'
 import { isSlotClosed, zonedDateISO } from '../lib/time'
 import { formatClock, formatTime, tieBreakDigits } from './format'
@@ -237,6 +237,14 @@ export function LeagueResult({
   const myPbs = dayPbs.filter((p) => p.userId === userId)
   // The viewer's own game on the day on screen.
   const mine = rows?.find((r) => r.userId === userId) ?? null
+  // First wins and broken droughts: only once the field is complete, because
+  // until then a later finisher can still take first place.
+  const fieldComplete = reveal === 'all-played' || reveal === 'slot-closed'
+  const dayNews = fieldComplete ? (leagueStats?.victoryNews.filter((n) => n.puzzleDate === date) ?? []) : []
+  const nameOf = (id: string) =>
+    rows?.find((r) => r.userId === id)?.displayName ??
+    leagueStats?.results.find((r) => r.userId === id)?.displayName ??
+    '—'
   // The ranking is by millisecond; whole seconds can make two solves look tied.
   // Rows come completed-first, fastest-first, so the finishers' times are a
   // sorted prefix and each gets just enough decimals to tell it from its
@@ -328,6 +336,9 @@ export function LeagueResult({
           </nav>
         )}
 
+        {dayNews.map((n) => (
+          <VictoryBanner key={n.userId} news={n} name={nameOf(n.userId)} isYou={n.userId === userId} />
+        ))}
         {held && <RecordBanner held={held} />}
         {myPbs.length > 0 && <PersonalBestBanner pbs={myPbs} />}
         {mine && gaveUpWithAllFound(mine.stats, mine.totalSets) && (
@@ -534,6 +545,41 @@ export function RecordBanner({ held }: { held: RecordHeld }) {
                 is said, not how it is written. */}
             <b>{time}</b> is the league record for {held.setCount === 8 || held.setCount === 11 ? 'an' : 'a'}{' '}
             <b>{held.setCount}-set</b> board.
+          </>
+        )}
+      </span>
+    </div>
+  )
+}
+
+/**
+ * The day's winner, when their win is news: a first ever victory, or the end of
+ * a victory drought (see victoryNews). Shown to everyone in the league.
+ */
+export function VictoryBanner({ news, name, isYou }: { news: VictoryNews; name: string; isYou: boolean }) {
+  return (
+    <div className="record-banner" role="status">
+      <span className="record-banner-icon" aria-hidden="true">
+        🎉
+      </span>
+      <span>
+        {news.kind === 'first-win' ? (
+          isYou ? (
+            <>
+              Congratulations, <b>{name}</b> — your <b>first ever victory!</b>
+            </>
+          ) : (
+            <>
+              Congratulations to <b>{name}</b> on their <b>first ever victory!</b>
+            </>
+          )
+        ) : isYou ? (
+          <>
+            Congratulations, <b>{name}</b> — you broke your <b>{news.days}-day</b> victory drought!
+          </>
+        ) : (
+          <>
+            Congratulations to <b>{name}</b> for breaking their <b>{news.days}-day</b> victory drought!
           </>
         )}
       </span>

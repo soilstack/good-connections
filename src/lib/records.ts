@@ -155,6 +155,20 @@ export function personalBests(games: readonly PbGame[], mode: Mode): PersonalBes
 
 // --- the Results table --------------------------------------------------------
 
+/**
+ * The fastest finished solve of each day — the time that takes first place.
+ * The one rule for "who won", shared by the Results table and the victory news.
+ * A day with only give-ups has no entry.
+ */
+function winningTimes(games: readonly PbGame[]): Map<string, number> {
+  const winning = new Map<string, number>()
+  for (const g of games) {
+    const t = g.stats.completed ? g.stats.totalTimeMs : null
+    if (t !== null && t < (winning.get(g.puzzleDate) ?? Infinity)) winning.set(g.puzzleDate, t)
+  }
+  return winning
+}
+
 /** A league game for the Results table: a {@link PbGame} plus its rating. */
 export interface ResultsGame extends PbGame {
   /** Rated "‘Perfect’ Play…" by findOrderString. */
@@ -183,12 +197,7 @@ export interface ResultsRow {
  * Like {@link personalBests}, `games` must be league games only.
  */
 export function resultsTable(games: readonly ResultsGame[], mode: Mode): ResultsRow[] {
-  // Fastest finished solve each day.
-  const winning = new Map<string, number>()
-  for (const g of games) {
-    const t = g.stats.completed ? g.stats.totalTimeMs : null
-    if (t !== null && t < (winning.get(g.puzzleDate) ?? Infinity)) winning.set(g.puzzleDate, t)
-  }
+  const winning = winningTimes(games)
 
   const byUser = new Map<string, { days: Set<string>; wins: Set<string>; perfect: Set<string>; five: number | null }>()
   for (const g of games) {
@@ -216,6 +225,68 @@ export function resultsTable(games: readonly ResultsGame[], mode: Mode): Results
         b.games - a.games ||
         a.userId.localeCompare(b.userId),
     )
+}
+
+// --- victory news ---------------------------------------------------------------
+
+/** A win after more than this many days without one is a drought broken. */
+export const DROUGHT_DAYS = 5
+
+export interface VictoryNews {
+  userId: string
+  puzzleDate: string
+  /** Their first ever first place in the league, or the end of a long wait. */
+  kind: 'first-win' | 'drought-broken'
+  /** drought-broken only: calendar days since their previous win. */
+  days?: number
+}
+
+/**
+ * Every day's first place worth announcing: a player's first ever win, or a
+ * win more than {@link DROUGHT_DAYS} calendar days after their previous one.
+ *
+ * "Won" is the Results table's 1st — the fastest finished solve, shared on an
+ * exact tie, and still a win on a day nobody else played. The drought counts
+ * calendar days, not days played: someone away for a fortnight who comes back
+ * and wins has still gone a fortnight without a win.
+ *
+ * Like {@link heroToZero}, the caller shows a day's news only once the field
+ * is complete — until then a later finisher can take the win away.
+ * `games` must be league games only.
+ */
+export function victoryNews(games: readonly PbGame[]): VictoryNews[] {
+  const winning = winningTimes(games)
+  const winnersByDate = new Map<string, Set<string>>()
+  for (const g of games) {
+    if (g.stats.completed && g.stats.totalTimeMs === winning.get(g.puzzleDate)) {
+      winnersByDate.set(g.puzzleDate, (winnersByDate.get(g.puzzleDate) ?? new Set()).add(g.userId))
+    }
+  }
+
+  const lastWin = new Map<string, string>()
+  const out: VictoryNews[] = []
+  for (const date of [...winnersByDate.keys()].sort()) {
+    for (const userId of [...winnersByDate.get(date)!].sort()) {
+      const prev = lastWin.get(userId)
+      if (prev === undefined) {
+        out.push({ userId, puzzleDate: date, kind: 'first-win' })
+      } else {
+        const days = daysBetween(prev, date)
+        if (days > DROUGHT_DAYS) out.push({ userId, puzzleDate: date, kind: 'drought-broken', days })
+      }
+      lastWin.set(userId, date)
+    }
+  }
+  return out
+}
+
+/** Whole calendar days from one ISO date to a later one. */
+function daysBetween(fromISO: string, toISO: string): number {
+  const utc = (iso: string) => {
+    const [y, m, d] = iso.split('-').map(Number)
+    return Date.UTC(y!, m! - 1, d!)
+  }
+  return Math.round((utc(toISO) - utc(fromISO)) / 86_400_000)
 }
 
 // --- Hero to Zero -------------------------------------------------------------
