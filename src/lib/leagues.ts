@@ -213,18 +213,24 @@ export interface LeaderboardRow {
   stats: GameStats
   /** Raw event log, so a per-player solve timeline can be rendered. */
   events: TelemetryEvent[]
+  /**
+   * Sets on the day's board. Every member played the same board, so it is the
+   * same on every row; it is here so a row can say "found all of them" and so a
+   * 1- or 2-set board is never rated "‘Perfect’ Play…".
+   */
+  totalSets: number
 }
 
 /** Today's standings for a league: every member's game, ranked by solve time. */
 export async function getLeaderboard(leagueId: string, puzzleDate: string): Promise<LeaderboardRow[]> {
   const { data: recs, error } = await supabase
     .from('game_records')
-    .select('user_id, events')
+    .select('user_id, total_sets, events')
     .eq('context', 'league')
     .eq('league_id', leagueId)
     .eq('puzzle_date', puzzleDate)
   if (error) throw new Error(error.message)
-  const records = (recs ?? []) as { user_id: string; events: TelemetryEvent[] }[]
+  const records = (recs ?? []) as { user_id: string; total_sets: number; events: TelemetryEvent[] }[]
 
   const userIds = [...new Set(records.map((r) => r.user_id))]
   const names = new Map<string, string>()
@@ -240,6 +246,7 @@ export async function getLeaderboard(leagueId: string, puzzleDate: string): Prom
     displayName: names.get(r.user_id) ?? '—',
     stats: deriveStats({ events: r.events } as GameRecord),
     events: r.events,
+    totalSets: r.total_sets,
   }))
 
   // Completed games first, fastest total time first; unfinished games after.
@@ -371,7 +378,7 @@ export async function getLeagueStats(leagueId: string, mode: Mode): Promise<Leag
     stats: deriveStats({ events: r.events } as GameRecord),
     // Null on a game with too few finds for the number to mean anything.
     scan: scanOrderScore(r.events),
-    perfect: findOrderString(r.events, mode)?.rating === 'perfect',
+    perfect: findOrderString(r.events, mode, r.total_sets)?.rating === 'perfect',
   }))
   const completed = games.filter((g) => g.stats.completed && g.stats.totalTimeMs !== null)
 

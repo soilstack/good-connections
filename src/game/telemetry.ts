@@ -505,6 +505,10 @@ export function setLabel(setIndex: number): string {
  * or its exact reverse. Only a COMPLETED game can earn either label — someone who
  * gave up having found A, C and E in order did not play perfectly, however tidy
  * the letters look.
+ *
+ * Nor can a board with fewer than {@link MIN_SETS_FOR_ORDER} sets (Modes B and
+ * C): one set is always in order and two always form a sweep, so there is no
+ * way to play them other than "perfectly", and the label would mean nothing.
  */
 export type OrderRating = 'perfect' | 'almost-perfect' | 'mocked' | 'other'
 
@@ -529,7 +533,17 @@ export interface FindOrder {
  * metric already — scanOrderScore — and a second scale here would be the same
  * fact told twice on a different footing.
  */
-export function findOrderString(events: readonly TelemetryEvent[], mode: Mode): FindOrder | null {
+export const MIN_SETS_FOR_ORDER = 3
+
+/**
+ * `totalSets` is the number of sets on the board — required, so no caller can
+ * forget that a tiny board cannot be rated.
+ */
+export function findOrderString(
+  events: readonly TelemetryEvent[],
+  mode: Mode,
+  totalSets: number,
+): FindOrder | null {
   const parts: string[] = []
   const order: number[] = []
   let repeats = 0
@@ -562,7 +576,7 @@ export function findOrderString(events: readonly TelemetryEvent[], mode: Mode): 
   const sweep = ascending || descending
 
   let rating: OrderRating = 'other'
-  if (completed && sweep && falseSets === 0) {
+  if (completed && sweep && falseSets === 0 && totalSets >= MIN_SETS_FOR_ORDER) {
     rating = repeats === 0 ? 'perfect' : 'almost-perfect'
   } else if (completed && mode === 'A' && falseSets >= 3 && repeats + falseSets >= 9) {
     rating = 'mocked'

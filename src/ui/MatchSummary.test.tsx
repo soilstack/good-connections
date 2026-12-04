@@ -18,6 +18,7 @@ function row(name: string, finds: [number, number][]): LeaderboardRow {
     displayName: name,
     stats: deriveStats({ events } as GameRecord),
     events,
+    totalSets: 6,
   }
 }
 
@@ -514,7 +515,7 @@ describe('MatchSummary Mode C lost wins', () => {
       { t_ms: done, type: 'done_attempt', payload: { complete: true, penaltyMs: 0 } },
       { t_ms: done, type: 'game_end', payload: { reason: 'completed' } },
     )
-    return { userId: name, displayName: name, stats: deriveStats({ events } as GameRecord), events }
+    return { userId: name, displayName: name, stats: deriveStats({ events } as GameRecord), events, totalSets: 1 }
   }
   const field = [c('win', 65_000, 70_000), c('dith', 60_000, 80_000), c('cry', 84_000, 85_000, 20_000)]
 

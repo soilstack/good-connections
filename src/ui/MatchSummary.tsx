@@ -132,7 +132,7 @@ export function MatchSummary({
       gapMs: high.hardest.sincePrevMs,
     },
     last: high.last && { label: setLabel(high.last.setIndex), atMs: high.last.atMs },
-    order: findOrderString(row.events, mode),
+    order: findOrderString(row.events, mode, row.totalSets),
     ditheringMs: ditheringMs(row.events),
   }))
   if (entries.every((e) => e.last === null)) return null

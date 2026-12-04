@@ -32,7 +32,7 @@ const end = (t: number, reason: 'completed' | 'abandoned' = 'completed'): Teleme
 /** Sets found in the given order, one second apart. */
 const sequence = (indices: number[]) => indices.map((idx, i) => found((i + 1) * 1000, idx))
 
-const orderA = (events: TelemetryEvent[]) => findOrderString(events, 'A')
+const orderA = (events: TelemetryEvent[]) => findOrderString(events, 'A', 6)
 
 describe('findOrderString', () => {
   /** A finished game: the given events, then a completed game_end. */
@@ -131,6 +131,31 @@ describe('findOrderString', () => {
     it('a single find in a completed game is perfect', () => {
       expect(orderA(done_(sequence([3])))!.rating).toBe('perfect')
     })
+
+    describe('boards too small for order to mean anything', () => {
+      // One set is always in order; two always form a sweep, one way or the
+      // other. Neither board can be played anything BUT perfectly.
+      it('a 1-set board earns neither label', () => {
+        expect(findOrderString(done_(sequence([0])), 'B', 1)!.rating).toBe('other')
+        expect(findOrderString(done_(sequence([0])), 'C', 1)!.rating).toBe('other')
+      })
+
+      it('a 2-set board earns neither label, in either order or with a repeat', () => {
+        expect(findOrderString(done_(sequence([0, 1])), 'B', 2)!.rating).toBe('other')
+        expect(findOrderString(done_(sequence([1, 0])), 'C', 2)!.rating).toBe('other')
+        const rep = done_([found(1000, 0), dup(1500, 0), found(2000, 1)])
+        expect(findOrderString(rep, 'C', 2)!.rating).toBe('other')
+      })
+
+      it('still writes the string', () => {
+        expect(findOrderString(done_(sequence([1, 0])), 'B', 2)!.text).toBe('BA')
+      })
+
+      it('a 3-set board can be perfect, because it can also not be', () => {
+        expect(findOrderString(done_(sequence([0, 1, 2])), 'B', 3)!.rating).toBe('perfect')
+        expect(findOrderString(done_(sequence([0, 2, 1])), 'B', 3)!.rating).toBe('other')
+      })
+    })
   })
 
   describe('mocked', () => {
@@ -185,8 +210,8 @@ describe('findOrderString', () => {
     })
 
     it('only in Mode A', () => {
-      expect(findOrderString(botched(9, 0), 'B')!.rating).toBe('other')
-      expect(findOrderString(botched(9, 0), 'C')!.rating).toBe('other')
+      expect(findOrderString(botched(9, 0), 'B', 6)!.rating).toBe('other')
+      expect(findOrderString(botched(9, 0), 'C', 6)!.rating).toBe('other')
     })
 
     it('only for a completed game', () => {

@@ -27,10 +27,10 @@ interface SummaryProps {
  */
 export function Summary({ board, stats, events, endReason, found, onPlayAgain, onMenu }: SummaryProps) {
   const total = board.sets.length
-  const order = findOrderString(events, board.mode)
+  const order = findOrderString(events, board.mode, board.sets.length)
   const missed = board.sets.map((_, si) => si).filter((si) => !found.has(si))
   // The pace chart takes leaderboard rows; practice is a field of one.
-  const self: LeaderboardRow = { userId: 'local', displayName: 'You', stats, events: [...events] }
+  const self: LeaderboardRow = { userId: 'local', displayName: 'You', stats, events: [...events], totalSets: total }
 
   return (
     <div className="summary">

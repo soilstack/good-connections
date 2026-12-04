@@ -29,6 +29,7 @@ function row(userId: string, setTimesMs: number[]): LeaderboardRow {
     displayName: userId,
     stats: deriveStats({ events, totalSets: setTimesMs.length } as GameRecord),
     events,
+    totalSets: setTimesMs.length,
   }
 }
 
@@ -70,6 +71,7 @@ function rowWithFalseDone(
     displayName: userId,
     stats: deriveStats({ events, totalSets: setTimesMs.length } as GameRecord),
     events,
+    totalSets: setTimesMs.length,
   }
 }
 
