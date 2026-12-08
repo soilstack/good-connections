@@ -229,7 +229,7 @@ export function resultsTable(games: readonly ResultsGame[], mode: Mode): Results
 
 // --- victory news ---------------------------------------------------------------
 
-/** A win after more than this many days without one is a drought broken. */
+/** A win this many days or more after the previous one is a drought broken. */
 export const DROUGHT_DAYS = 5
 
 export interface VictoryNews {
@@ -243,7 +243,7 @@ export interface VictoryNews {
 
 /**
  * Every day's first place worth announcing: a player's first ever win, or a
- * win more than {@link DROUGHT_DAYS} calendar days after their previous one.
+ * win {@link DROUGHT_DAYS} or more calendar days after their previous one.
  *
  * "Won" is the Results table's 1st — the fastest finished solve, shared on an
  * exact tie, and still a win on a day nobody else played. The drought counts
@@ -272,7 +272,7 @@ export function victoryNews(games: readonly PbGame[]): VictoryNews[] {
         out.push({ userId, puzzleDate: date, kind: 'first-win' })
       } else {
         const days = daysBetween(prev, date)
-        if (days > DROUGHT_DAYS) out.push({ userId, puzzleDate: date, kind: 'drought-broken', days })
+        if (days >= DROUGHT_DAYS) out.push({ userId, puzzleDate: date, kind: 'drought-broken', days })
       }
       lastWin.set(userId, date)
     }

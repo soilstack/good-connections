@@ -520,7 +520,7 @@ describe('victoryNews', () => {
     expect(news).toEqual([{ userId: 'tm', puzzleDate: '2026-10-01', kind: 'first-win' }])
   })
 
-  it('announces a drought of more than five days, counted in calendar days since the last win', () => {
+  it('announces a drought of five days or more, counted in calendar days since the last win', () => {
     const news = victoryNews([
       win('tm', '2026-10-01', 80_000),
       win('mds', '2026-10-01', 90_000),
@@ -534,15 +534,16 @@ describe('victoryNews', () => {
     ])
   })
 
-  it('says nothing for a gap of exactly five days', () => {
-    const news = victoryNews([win('tm', '2026-10-01', 80_000), win('tm', '2026-10-06', 80_000)])
-    expect(on(news, '2026-10-06')).toEqual([])
+  it('says nothing for a gap of four days', () => {
+    const news = victoryNews([win('tm', '2026-10-01', 80_000), win('tm', '2026-10-05', 80_000)])
+    expect(on(news, '2026-10-05')).toEqual([])
   })
 
-  it('six days is a drought', () => {
-    const news = victoryNews([win('tm', '2026-10-01', 80_000), win('tm', '2026-10-07', 80_000)])
-    expect(on(news, '2026-10-07')).toEqual([
-      { userId: 'tm', puzzleDate: '2026-10-07', kind: 'drought-broken', days: 6 },
+  it('exactly five days is a drought', () => {
+    // Won on the 3rd, next win on the 8th: the real case that prompted this.
+    const news = victoryNews([win('tm', '2026-12-03', 80_000), win('tm', '2026-12-08', 80_000)])
+    expect(on(news, '2026-12-08')).toEqual([
+      { userId: 'tm', puzzleDate: '2026-12-08', kind: 'drought-broken', days: 5 },
     ])
   })
 
